@@ -33,6 +33,7 @@ service_category: data_engineering
 
 ### Allowed `content_type` values
 - `service_page`
+- `solution_page`
 - `case_study`
 - `article`
 - `transcript`
