@@ -9,6 +9,7 @@ category: financial_advisory_automation
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/solutions/custom-agentic-ai-for-financial-advisors
 updated_at: '2026-12-19'
 tags:
 - agentic AI

@@ -9,6 +9,7 @@ category: healthcare_market_intelligence
 language: en
 brand: DATAFOREST
 source_type: customer_case_study
+url: https://dataforest.ai/cases/ai-platform-revolutionizing-healthcare-insights
 updated_at: '2026-12-19'
 industry:
 - healthcare

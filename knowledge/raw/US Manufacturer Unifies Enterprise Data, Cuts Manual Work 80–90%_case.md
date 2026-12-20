@@ -9,6 +9,7 @@ category: enterprise_data_integration
 language: en
 brand: DATAFOREST
 source_type: customer_case_study
+url: https://dataforest.ai/case/u-s-manufacturer-unifies-enterprise-data
 updated_at: '2026-12-19'
 industry:
 - manufacturing

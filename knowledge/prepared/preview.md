@@ -3,13 +3,13 @@
 ## Corpus Summary
 
 - **Documents:** 37
-- **Total chunks:** 573
-- **Chunk chars (min / median / p95 / max):** 189 / 935 / 1516 / 1600
-- **Est. retrieval tokens (min / median / p95 / max):** 100 / 278 / 428 / 455
+- **Total chunks:** 574
+- **Chunk chars (min / median / p95 / max):** 189 / 934 / 1500 / 1600
+- **Est. retrieval tokens (min / median / p95 / max):** 100 / 277 / 428 / 452
 - **Chunks over max_chars:** 0
 - **Chunks over 500 est. tokens:** 0
 - **Chunks below min_chars:** 2
-- **Documents with URL:** 1 / 37
+- **Documents with URL:** 37 / 37
 
 ## Sample Chunks by Content Type
 
@@ -19,7 +19,7 @@
 
 - **Source:** `Blog-7 Signs Your Data Platform Is Analytics-Ready but Not AI-Ready.md`
 - **Section:** Data Readiness for AI: 7 Signs Your Data Platform Is Analytics-Ready but Not AI-Ready
-- **URL:** *(missing)*
+- **URL:** https://dataforest.ai/blog/analytics-ready-vs-ai-ready-data-platform
 - **Hash:** `80d7e6bfe4c887b6`
 
 ```markdown
@@ -32,12 +32,12 @@ Your warehouse is fast, the dashboards are trusted, and finance stopped arguing 
 In an October 2026 survey of 515 U.S. AI decision-makers, only 5% said their data was largely AI-ready. Among teams that pulled back on an AI initiative, data quality or availability was the most cited reason. Below: how analytics-ready and AI-ready data differ, seven signs of the gap, five steps to close it, and what that typically takes.
 ```
 
-#### `article_7_signs_your_data_platform_is_analytics_ready_but_not_ai_ready__chunk_0001` (1565 chars, ~455 tok)
+#### `article_7_signs_your_data_platform_is_analytics_ready_but_not_ai_ready__chunk_0001` (693 chars, ~237 tok)
 
 - **Source:** `Blog-7 Signs Your Data Platform Is Analytics-Ready but Not AI-Ready.md`
 - **Section:** Data Readiness for AI: 7 Signs Your Data Platform Is Analytics-Ready but Not AI-Ready > Analytics-Ready vs AI-Ready Data: What Is the Difference?
-- **URL:** *(missing)*
-- **Hash:** `ee31b2ee3ede4793`
+- **URL:** https://dataforest.ai/blog/analytics-ready-vs-ai-ready-data-platform
+- **Hash:** `46caa75248b11b9b`
 
 ```markdown
 ### Analytics-Ready vs AI-Ready Data: What Is the Difference?
@@ -45,26 +45,6 @@ In an October 2026 survey of 515 U.S. AI decision-makers, only 5% said their dat
 Analytics-ready data is shaped for people: aggregated, refreshed on a schedule, and tested where someone will look. AI-ready data serves models and agents. They need the detail behind the aggregates, definitions they can read on their own, and controls that work when nobody checks the output.
 
 A mature analytics setup usually has a cloud data warehouse such as Snowflake or BigQuery and ELT pipelines that shape data into dimensional models. A BI tool sits on top, with scheduled refreshes and tests on the KPIs leadership watches. That puts you well along the analytics maturity curve, and it is a base for AI, not an obstacle.
-
-| Question | Analytics-ready (built for people) | AI-ready (built for models and agents) |
-
-| — | — | — |
-
-| What does one record describe? | A day, a region, a product line | One event, with its timestamp |
-
-| Is past state preserved? | Partly: updates overwrite history | Yes: any past date can be rebuilt |
-
-| How fresh is fresh enough? | Set by the reporting cycle | Set by the decision, from daily to seconds |
-
-| What counts as data? | Tables | Tables plus documents, transcripts, images |
-
-| What gets tested? | The KPIs people see | Every model input, continuously |
-
-| Where does meaning live? | BI logic and analysts’ heads | Machine-readable definitions with lineage |
-
-| Who gets access? | People, by role | People, models, and agents, all audited |
-
-| What does failure look like? | A wrong number someone catches | A confident wrong answer nobody catches |
 ```
 
 ### `case_study`
@@ -73,7 +53,7 @@ A mature analytics setup usually has a cloud data warehouse such as Snowflake or
 
 - **Source:** `AI Platform Revolutionizing Healthcare Insights_case.md`
 - **Section:** AI Platform Revolutionizing Healthcare Insights
-- **URL:** *(missing)*
+- **URL:** https://dataforest.ai/cases/ai-platform-revolutionizing-healthcare-insights
 - **Hash:** `436d56ac881b68c7`
 
 ```markdown
@@ -101,7 +81,7 @@ Langchain, OpenAI, RAG, Python, Django Admin
 
 - **Source:** `AI Platform Revolutionizing Healthcare Insights_case.md`
 - **Section:** AI Platform Revolutionizing Healthcare Insights > The client's needs
-- **URL:** *(missing)*
+- **URL:** https://dataforest.ai/cases/ai-platform-revolutionizing-healthcare-insights
 - **Hash:** `36993b6dd5da5e82`
 
 ```markdown
@@ -152,7 +132,7 @@ Common solutions include Customer 360 platforms, procurement platforms, forecast
 
 - **Source:** `Custom Software Development Service.md`
 - **Section:** Custom Software Development
-- **URL:** *(missing)*
+- **URL:** https://dataforest.ai/services/custom-software
 - **Hash:** `f97da04f72755bd9`
 
 ```markdown
@@ -177,7 +157,7 @@ Produces user-friendly interfaces based on roles, API integration, and responsiv
 
 - **Source:** `Custom Software Development Service.md`
 - **Section:** Custom Software Development > Custom Software Development Services
-- **URL:** *(missing)*
+- **URL:** https://dataforest.ai/services/custom-software
 - **Hash:** `439067305acf1558`
 
 ```markdown
@@ -196,7 +176,7 @@ Produces offline, push notification, and native-like web applications with moder
 
 - **Source:** `Advanced Planning Systems Solution.md`
 - **Section:** Advanced Planning Systems: Beyond ERP
-- **URL:** *(missing)*
+- **URL:** https://dataforest.ai/solutions/advanced-planning-systems
 - **Hash:** `f3cdf3d97c5baaf4`
 
 ```markdown
@@ -231,7 +211,7 @@ Lead time reduction prevents late deliveries, causing penalties
 
 - **Source:** `Advanced Planning Systems Solution.md`
 - **Section:** Advanced Planning Systems: Beyond ERP
-- **URL:** *(missing)*
+- **URL:** https://dataforest.ai/solutions/advanced-planning-systems
 - **Hash:** `0e2c7d68e1e52bb5`
 
 ```markdown

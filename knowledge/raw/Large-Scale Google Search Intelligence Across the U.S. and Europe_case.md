@@ -9,6 +9,7 @@ category: search_intelligence_data_collection
 language: en
 brand: DATAFOREST
 source_type: customer_case_study
+url: https://dataforest.ai/case/how-restored-large-scale-google-search-intelligence
 updated_at: '2026-12-19'
 industry:
 - digital marketing

@@ -9,6 +9,7 @@ category: web_mobile_development
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/services/web-applications
 updated_at: '2026-12-19'
 tags:
 - web development

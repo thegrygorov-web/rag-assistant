@@ -9,6 +9,7 @@ category: data_engineering
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/services/data-engineering
 updated_at: '2026-12-19'
 tags:
 - data engineering
@@ -22,7 +23,7 @@ description: Public-facing service page about building data pipelines and platfo
 
 # Data Engineering Services
 
-DDisconnected systems and manual prep slow decisions and waste resources. We build custom data pipelines and web platforms that unify every source, deliver governed, high-quality data, and power real-time analytics and AI. Backed by 18+ years of co-founder data engineering experience and 550+ data engineering projects delivered, we help small and mid-sized companies cut reporting cycles by up to 70% and scale faster.
+Disconnected systems and manual prep slow decisions and waste resources. We build custom data pipelines and web platforms that unify every source, deliver governed, high-quality data, and power real-time analytics and AI. Backed by 18+ years of co-founder data engineering experience and 550+ data engineering projects delivered, we help small and mid-sized companies cut reporting cycles by up to 70% and scale faster.
 
 ### Why companies choose DATAFOREST
 

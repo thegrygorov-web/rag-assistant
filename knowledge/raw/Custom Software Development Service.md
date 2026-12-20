@@ -9,6 +9,7 @@ category: software_development
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/services/custom-software
 updated_at: '2026-12-19'
 tags:
 - custom software

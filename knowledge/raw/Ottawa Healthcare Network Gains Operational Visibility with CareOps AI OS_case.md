@@ -9,6 +9,7 @@ category: healthcare_operational_intelligence
 language: en
 brand: DATAFOREST
 source_type: customer_case_study
+url: https://dataforest.ai/case/ottawa-healthcare-network
 updated_at: '2026-12-19'
 industry:
 - healthcare

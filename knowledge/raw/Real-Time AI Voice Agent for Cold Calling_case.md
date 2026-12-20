@@ -9,6 +9,7 @@ category: sales_voice_agent
 language: en
 brand: DATAFOREST
 source_type: customer_case_study
+url: https://dataforest.ai/cases/real-time-ai-voice-agent-for-cold-calling
 updated_at: '2026-12-19'
 industry:
 - affiliate marketing

@@ -9,6 +9,7 @@ category: data_engineering_platform
 language: en
 brand: DATAFOREST
 source_type: company_blog_content
+url: https://dataforest.ai/blog/data-engineering-platform
 updated_at: '2026-12-19'
 content_stage: educational_article
 primary_topic: data engineering platforms
@@ -98,21 +99,13 @@ They combine data ingestion, processing, governance, and monitoring into one pro
 A data engineering platform consists of distinct operational layers. Teams can build, buy, or license each layer independently based on internal skills and architecture requirements. For a broader discussion on architectural designs like lakehouses or meshes, review our guide on data architecture best practices.
 
 | ↓ Layer | Function | Technical Examples |
-
-| — | — | — |
-
+| --- | --- | --- |
 | ↓ Ingestion | Extracts data from transactional databases, SaaS tools, and event streams | Fivetran, Airbyte, Apache Kafka, custom API connectors |
-
 | ↓ Storage and Processing | Stores structured and unstructured data while running batch or streaming compute | Databricks, Snowflake, Google BigQuery, Amazon Redshift, Apache Spark |
-
 | ↓ Transformation | Cleans, structures, and models raw data into business-ready datasets | dbt, Spark SQL jobs, platform-native SQL models |
-
 | ↓ Orchestration | Schedules, sequences, monitors, and retries complex data workflows | Apache Airflow, Dagster, platform-native schedulers |
-
 | ↓ Data Quality and Observability | Runs automated checks, tracks data freshness, alerts on anomalies, and traces errors | dbt assertions, dedicated observability tools |
-
 | ↓ Governance and Security | Manages data catalogs, access control lists, column-level security, and audit logs | Unity Catalog, Snowflake Horizon, open-source catalogs |
-
 | → Delivery and DevOps | Manages infrastructure code, version control, CI/CD testing, and API data serving | Git, Terraform, automated testing pipelines |
 
 BCG: Build when proprietary data and existing assets can create advantage; buy only when control of a scarce external asset protects a durable edge.
@@ -228,37 +221,21 @@ Platform capabilities and limitations should be checked against current vendor d
 The build versus buy decision applies to individual platform layers rather than the platform as a whole. Engineering teams should buy tools for commodity components — ingestion connectors and orchestration engines. Custom engineering effort belongs on layers that create unique business value.
 
 | Factor | Build | Buy (managed platform) | Hybrid |
-
-| — | — | — | — |
-
+| --- | --- | --- | --- |
 | Cost profile | Highest up-front engineering spend. Ongoing cost is mostly salaries for the team that runs it. | Lower up-front spend. Ongoing cost follows usage or licenses and can grow with data volume and workload. | Spend is split. Managed services are billed by usage, and the open-source parts or partner work add engineering time. |
-
 | Speed to first value | Slowest. Design, build, and testing come before anything is delivered. | Fastest. The vendor provides the infrastructure, so the work is setup and integration. | In between. Faster than a full build, slower than a single managed platform. |
-
 | Control | Full control over design, logic, and where data runs. | Limited to what the vendor’s features, settings, and roadmap allow. | High control over the layers you build or run yourself, vendor limits on the managed ones. |
-
 | Maintenance | Your team owns upgrades, security patches, monitoring, and on-call. | The vendor handles infrastructure upkeep. Your team still owns pipelines, models, and cost monitoring. | Shared. The split between you, the vendor, and a partner must be written down. |
-
 | Main risk | Key-person dependency, hiring difficulty, and maintenance work crowding out product work. | Cost growth at scale, plus dependence on one vendor’s pricing and roadmap. | Unclear ownership between parts, and integration effort across tools and providers. |
-
 | Lock-in and exit | Low vendor lock-in. The cost is that only your team knows the system. | Highest. Leaving means re-engineering pipelines and moving data, possibly with egress fees. | Moderate. Open formats and portable code reduce it, but each managed service adds some dependence. |
-
 | Platform layer | Buy or adopt | Build or customize when |
-
-| — | — | — |
-
+| --- | --- | --- |
 | Data ingestion | Managed connectors or maintained open-source connectors for standard databases, SaaS applications, and event streams. | A source system requires a custom connector, protocol handling, or specialized extraction logic. |
-
 | Storage and processing | A managed warehouse or lakehouse, or an established open-source processing engine. | Workloads require specialized compute behavior, data placement, or infrastructure control that available services cannot provide. |
-
 | Transformation | dbt, SQL, Spark, or native transformation capabilities. | Business rules, calculations, and data models require organization-specific logic. |
-
 | Orchestration | A platform-native scheduler or an established orchestrator such as Airflow or Dagster. | Workflows require custom integrations, dependency handling, or execution controls that standard capabilities cannot support. |
-
 | Data quality and observability | Built-in tests, monitoring, freshness checks, and established observability tools. | Domain-specific validation rules, anomaly thresholds, or incident routing require customization. |
-
 | Governance and security | Native catalogs, identity and access controls, audit logs, and established security tools. | Specific regulatory policies, retention rules, masking requirements, or internal access workflows need tailored implementation. |
-
 | Delivery and DevOps | Git, CI/CD pipelines, infrastructure as code, and standard deployment tooling. | Internal systems require custom deployment integrations, approval gates, or reusable engineering templates. |
 
 #### When to Build a Custom Platform
@@ -330,21 +307,13 @@ Shortlist two or three options. Select candidates across the platform types ment
 Score each option against the criteria. Use specific numerical weights set by your business constraints. A healthcare firm might consider security higher than processing speed. Assign a percentage to each category to calculate a total score.
 
 | Evaluation criterion | Weight | Platform A (1–5) | Platform B (1–5) |
-
-| — | — | — | — |
-
+| --- | --- | --- | --- |
 | Scalability and performance | 25% | 4 | 5 |
-
 | Connectors and integrations | 20% | 4 | 3 |
-
 | Pricing and cost predictability | 20% | 3 | 4 |
-
 | Security and compliance | 20% | 5 | 4 |
-
 | Ease of use and team skills | 10% | 4 | 3 |
-
 | Support quality | 5% | 3 | 4 |
-
 | Weighted score | 100% | 4.00/5 | 4.00/5 |
 
 Calculate each weighted score by multiplying each criterion's rating by its weight and adding the results. Ratings are illustrative, not vendor assessments. Use documented capabilities, your requirements, and proof-of-concept results to score actual candidates.
@@ -360,23 +329,14 @@ Select the platform, plan the rollout, sign the contract, and document the exit 
 Use this platform evaluation checklist during vendor meetings. It reveals hidden operational risks before you sign the contract.
 
 | Question | Why it matters | Red flag |
-
-| — | — | — |
-
+| --- | --- | --- |
 | □ Does it support our top five data sources? | Custom API wrappers waste internal engineering time. | The vendor promises future roadmap support. |
-
 | □ Can we export pipelines and data if we leave? | Vendor lock-in prevents future cost control measures. | Code runs only within proprietary execution engines. |
-
 | □ How is usage billed and what drives the bill up? | Uncapped compute costs ruin monthly IT budgets. | Auto-scaling lacks hard spending limit alerts. |
-
 | □ What security reports and residency options do the vendor offer? | Compliance requires formal proof of security controls. | The vendor lacks independent SOC 2 reports. |
-
 | □ Who owns on-call system maintenance? | Internal engineers need reliable daily sleep schedules. | You must patch underlying cloud servers manually. |
-
 | □ Does the vendor provide an exact SLA? | Outages destroy business trust in data. | The contract excludes penalty clauses entirely. |
-
 | □ Do compute clusters feature auto-suspend rules? | Unmanaged compute clusters drive rapid cost growth. | The system leaves inactive clusters running automatically. |
-
 | □ Does the platform support fine-grained data permissions? | AI agents require direct API access and clear access logs. | The platform lacks structured metadata catalogs. |
 
 ### Build the Right Data Engineering Platform with DATAFOREST

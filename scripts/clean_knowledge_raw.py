@@ -137,11 +137,18 @@ def clean_invisible_and_pandoc(text: str) -> str:
         seg = parts[idx]
         # Прибираємо зайве екранування символів після експорту через Pandoc
         seg = seg.replace(r"\$", "$").replace(r"\|", "|")
-        # Конвертуємо '---' / '--' у тире лише всередині тексту (щоб не зламати горизонтальні лінії Markdown)
-        seg = re.sub(r"(?<=\S)---(?=\S)", "—", seg)
-        seg = re.sub(r" --- ", " — ", seg)
-        seg = re.sub(r"(?<=\d)--(?=\d)", "–", seg)
-        seg = re.sub(r" -- ", " — ", seg)
+        # Конвертуємо '---' / '--' у тире лише в прозі (не чіпаємо розділювачі Markdown-таблиць)
+        fixed_lines: list[str] = []
+        for line in seg.split("\n"):
+            if re.match(r"^\s*\|[\s:\-|—–]+\|\s*$", line):
+                fixed_lines.append(line)
+                continue
+            line = re.sub(r"(?<=\S)---(?=\S)", "—", line)
+            line = re.sub(r" --- ", " — ", line)
+            line = re.sub(r"(?<=\d)--(?=\d)", "–", line)
+            line = re.sub(r" -- ", " — ", line)
+            fixed_lines.append(line)
+        seg = "\n".join(fixed_lines)
         # Прибираємо пробіл після '$', який виникав через '\$ 50,000'
         seg = re.sub(r"\$\s+(\d)", r"$\1", seg)
         parts[idx] = seg
@@ -360,7 +367,7 @@ def apply_file_specific_fixes(filename: str, body: str) -> str:
 
     # Точкові правки конкретних файлів (опечатки, зламані таблиці, синхронізація метрик із ToV)
     if filename == "Data Engineering Service.md":
-        body = body.replace("isconnected systems", "Disconnected systems")
+        body = re.sub(r"\b(?:DDisconnected|isconnected) systems\b", "Disconnected systems", body)
         body = re.sub(
             r"With 20\+ years of expertise and 50\+ complex projects\s+delivered",
             "Backed by 18+ years of co-founder data engineering experience and 550+ data engineering projects delivered",

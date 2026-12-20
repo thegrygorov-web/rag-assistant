@@ -9,6 +9,7 @@ category: generative_ai
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/services/generative-ai
 updated_at: '2026-12-19'
 tags:
 - generative AI

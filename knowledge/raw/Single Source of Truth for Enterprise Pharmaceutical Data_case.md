@@ -9,6 +9,7 @@ category: pharmaceutical_enterprise_data_management
 language: en
 brand: DATAFOREST
 source_type: customer_case_study
+url: https://dataforest.ai/case/single-source-of-truth-for-enterprise-pharmaceutical-data
 updated_at: '2026-12-19'
 industry:
 - pharmaceutical manufacturing

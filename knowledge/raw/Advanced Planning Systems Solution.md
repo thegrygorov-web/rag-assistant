@@ -9,6 +9,7 @@ category: production_planning_optimization
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/solutions/advanced-planning-systems
 updated_at: '2026-12-19'
 tags:
 - advanced planning systems

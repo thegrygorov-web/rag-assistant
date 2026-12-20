@@ -9,6 +9,7 @@ category: event_driven_data_architecture
 language: en
 brand: DATAFOREST
 source_type: company_blog_content
+url: https://dataforest.ai/blog/event-driven-architecture
 updated_at: '2026-12-19'
 content_stage: educational_article
 primary_topic: event-driven data pipeline architecture

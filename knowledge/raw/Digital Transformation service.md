@@ -9,6 +9,7 @@ category: digital_transformation
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/services/digital-transformation
 updated_at: '2026-12-19'
 tags:
 - digital transformation

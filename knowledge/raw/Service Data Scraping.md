@@ -9,6 +9,7 @@ category: data_scraping
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/services/data-scraping
 updated_at: '2026-12-19'
 tags:
 - data scraping

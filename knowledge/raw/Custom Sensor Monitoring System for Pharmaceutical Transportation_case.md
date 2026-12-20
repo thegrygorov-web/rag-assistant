@@ -9,6 +9,7 @@ category: pharmaceutical_cold_chain_monitoring
 language: en
 brand: DATAFOREST
 source_type: customer_case_study
+url: https://dataforest.ai/case/pharma-manufacturer-built-a-custom-monitoring-system
 updated_at: '2026-12-19'
 industry:
 - pharmaceuticals

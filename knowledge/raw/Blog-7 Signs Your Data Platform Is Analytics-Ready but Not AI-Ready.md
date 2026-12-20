@@ -9,6 +9,7 @@ category: ai_data_readiness
 language: en
 brand: DATAFOREST
 source_type: company_blog_content
+url: https://dataforest.ai/blog/analytics-ready-vs-ai-ready-data-platform
 updated_at: '2026-12-19'
 content_stage: educational_article
 primary_topic: data readiness for AI
@@ -73,25 +74,15 @@ Analytics-ready data is shaped for people: aggregated, refreshed on a schedule, 
 A mature analytics setup usually has a cloud data warehouse such as Snowflake or BigQuery and ELT pipelines that shape data into dimensional models. A BI tool sits on top, with scheduled refreshes and tests on the KPIs leadership watches. That puts you well along the analytics maturity curve, and it is a base for AI, not an obstacle.
 
 | Question | Analytics-ready (built for people) | AI-ready (built for models and agents) |
-
-| — | — | — |
-
+| --- | --- | --- |
 | What does one record describe? | A day, a region, a product line | One event, with its timestamp |
-
 | Is past state preserved? | Partly: updates overwrite history | Yes: any past date can be rebuilt |
-
 | How fresh is fresh enough? | Set by the reporting cycle | Set by the decision, from daily to seconds |
-
 | What counts as data? | Tables | Tables plus documents, transcripts, images |
-
 | What gets tested? | The KPIs people see | Every model input, continuously |
-
 | Where does meaning live? | BI logic and analysts’ heads | Machine-readable definitions with lineage |
-
 | Who gets access? | People, by role | People, models, and agents, all audited |
-
 | What does failure look like? | A wrong number someone catches | A confident wrong answer nobody catches |
-
 | What runs it? | Warehouse, ELT, BI tool | The same core, plus event history, vector or feature stores, MLOps |
 
 Some data leaders argue the two are different products, not two levels of one. For the data itself, they are right: no pipeline turns a monthly aggregate back into its events. The platform is another matter. Keep raw history upstream of the aggregates, and the same warehouse, pipelines, and governance can serve both.
@@ -231,13 +222,9 @@ Then turn the first use case into a template: the same ingestion pattern, tests,
 Most companies can extend the platform they have. Modernize when parts of the core are legacy, and re-platform only when the core cannot scale or cannot store the data types AI needs. For enterprise data readiness for AI, the deciding question is whether your core can grow, not whether it is new.
 
 | Option | When it fits | Effort | Risk |
-
-| — | — | — | — |
-
+| --- | --- | --- | --- |
 | Extend | The core warehouse or lakehouse scales; the gaps are layers such as history, streaming, unstructured data, and governance | Lowest | Low: analytics keeps running |
-
 | Modernize | The core works, but parts are legacy: on-premises ETL, no open table formats, no orchestration | Medium | Medium: phased migration |
-
 | Re-platform | The core cannot scale or cannot store the data types AI needs | Highest | Highest: needs a parallel run |
 
 A quick test: if your warehouse handles today’s heaviest analytics workloads and can store semi-structured data, extend it. Major platforms such as Databricks and Snowflake already support vector search and streaming ingestion. A re-platform pitched as the first step of an AI initiative deserves a second look. When it is the right call, plan a parallel run so reports keep working while data moves. Our data platform development team migrates one data domain at a time.
@@ -247,13 +234,9 @@ A quick test: if your warehouse handles today’s heaviest analytics workloads a
 The effort behind data readiness for AI adoption depends on your gaps and your approach, so ranges are more honest than one number. These are Dataforest’s typical delivery benchmarks:
 
 | Scope | Typical duration | What you get |
-
-| — | — | — |
-
+| --- | --- | --- |
 | AI readiness assessment | About 3 weeks | Scored gaps, source inventory, cost comparison |
-
 | First use case in production | About 12 weeks | Missing layers for one use case, on your current core |
-
 | Enterprise-wide rollout or modernization | 6 to 12 months | Phased delivery while analytics keeps running |
 
 Re-platforming has no typical range: data volume and the length of the parallel run decide it. Cost follows five drivers:

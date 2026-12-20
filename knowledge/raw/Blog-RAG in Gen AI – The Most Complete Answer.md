@@ -9,6 +9,7 @@ category: rag_generative_ai
 language: en
 brand: DATAFOREST
 source_type: company_blog_content
+url: https://dataforest.ai/blog/rag-in-gen-ai-dynamic-information-access
 updated_at: '2026-12-19'
 content_stage: educational_article
 primary_topic: retrieval-augmented generation in generative AI

@@ -9,6 +9,7 @@ category: retail_customer_data_platform
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/solutions/custom-retail-customer-data-platform-development
 updated_at: '2026-12-19'
 tags:
 - customer data platform

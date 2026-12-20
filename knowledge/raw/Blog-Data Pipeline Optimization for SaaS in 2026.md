@@ -9,6 +9,7 @@ category: saas_data_pipeline_optimization
 language: en
 brand: DATAFOREST
 source_type: company_blog_content
+url: https://dataforest.ai/blog/data-pipeline-optimization
 updated_at: '2026-12-19'
 content_stage: educational_article
 primary_topic: data pipeline optimization for SaaS

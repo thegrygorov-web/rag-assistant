@@ -9,6 +9,7 @@ category: agentic_ai_data_engineering
 language: en
 brand: DATAFOREST
 source_type: company_blog_content
+url: https://dataforest.ai/blog/agentic-ai-in-data-engineering
 updated_at: '2026-12-19'
 content_stage: educational_article
 primary_topic: agentic AI for data engineering
@@ -134,19 +135,12 @@ Prompts and logs never contain secrets.
 Teams configure different approval modes based on the potential impact of an action. Thresholds, such as the maximum retry cap or maximum query cost, are set per team. You don’t apply universal numbers across the entire business.
 
 | Action | Mode | Why |
-
-| — | — | — |
-
+| --- | --- | --- |
 | Read metadata, logs, lineage; read-only profiling in staging | Auto | No state change |
-
 | Draft documentation, tests, mapping proposals; open a pull request | Auto | Output is reviewed prior to taking effect |
-
 | Retry a failed job with unchanged parameters (capped number of retries) | Auto, with limit | Reversible, bounded |
-
 | Schema change, backfill, costly query, config change in production | Approval | Hard to reverse or expensive |
-
 | Access or permission changes; anything touching sensitive or regulated data | Approval (named owner) | Security and compliance |
-
 | Deleting data; changing its own permissions; deploying to production outside CI | Not allowed | Outside agent authority at any level |
 
 #### Maturity Ladder 🪜 From Copilot to Governed Agent
@@ -154,15 +148,10 @@ Teams configure different approval modes based on the potential impact of an act
 Autonomy is an operational state that a team earns step by step. It’s not a feature you switch on/off. Teams advance an agent up the maturity ladder as it proves reliable on lower-tier tasks.
 
 | Level | What the agent does | Move up when… |
-
-| — | — | — |
-
+| --- | --- | --- |
 | 1. Engineering assistant | Suggests code, mappings, and pipeline fixes for engineer review. | Outputs pass validation against documented requirements. |
-
 | 2. Agent with approval | Prepares pipeline changes and workflow actions for human approval. | Tests pass; approvals, access rights, and logs are in place. |
-
 | 3. Bounded automation | Executes predefined, reversible data tasks within set limits. | Monitoring confirms stable performance; error thresholds and rollback are tested. |
-
 | 4. Governed multi-agent system | Coordinates specialized agents under shared controls and oversight. | Policies are enforced in tooling; ownership, audit logs, and incident procedures are verified. |
 
 ### Challenges of Agentic AI in Data Engineering

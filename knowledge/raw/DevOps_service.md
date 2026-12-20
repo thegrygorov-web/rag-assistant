@@ -9,6 +9,7 @@ category: devops_cloud
 language: en
 brand: DATAFOREST
 source_type: website_content
+url: https://dataforest.ai/services/devops-as-a-service
 updated_at: '2026-12-19'
 tags:
 - DevOps

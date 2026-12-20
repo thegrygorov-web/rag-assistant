@@ -344,8 +344,12 @@ def _is_markdown_table(block: str) -> bool:
     )
 
 
-def _split_large_table(block: str, max_chars: int) -> list[str]:
-    """Split an oversized Markdown table by rows, repeating header+separator."""
+def _split_large_table(block: str, max_chars: int, overlap_chars: int = 0) -> list[str]:
+    """Split an oversized Markdown table by rows, repeating header+separator.
+
+    If even header + a single row exceeds `max_chars` (e.g., wide layout cards),
+    fall back to splitting by table cells / sentences so `max_chars` is always respected.
+    """
     lines = [l.strip() for l in block.split("\n") if l.strip()]
     header = "\n".join(lines[:2])
     rows = lines[2:]
@@ -362,7 +366,28 @@ def _split_large_table(block: str, max_chars: int) -> list[str]:
 
     if current_rows:
         pieces.append(header + "\n" + "\n".join(current_rows))
-    return pieces
+
+    # Guarantee max_chars even when a single table row (or header) is wider than max_chars.
+    bounded: list[str] = []
+    for piece in pieces:
+        if len(piece) <= max_chars:
+            bounded.append(piece)
+            continue
+        # Flatten pipe cells into readable paragraphs, ignoring separator rows.
+        cells: list[str] = []
+        for row_line in piece.split("\n"):
+            if re.match(r"^\|[\s:\-|]+\|$", row_line.strip()):
+                continue
+            parts = [c.strip() for c in row_line.strip().strip("|").split("|") if c.strip()]
+            cells.extend(parts)
+        cell_chunks: list[str] = []
+        for cell in cells:
+            if len(cell) <= max_chars:
+                cell_chunks.append(cell)
+            else:
+                cell_chunks.extend(_hard_split(cell, max_chars, overlap_chars))
+        bounded.extend(_pack_units(cell_chunks, sep="\n\n", max_chars=max_chars, overlap_chars=0))
+    return bounded
 
 
 def _split_long_block(block: str, max_chars: int, overlap_chars: int) -> list[str]:
@@ -371,7 +396,7 @@ def _split_long_block(block: str, max_chars: int, overlap_chars: int) -> list[st
         return [block]
 
     if _is_markdown_table(block):
-        return _split_large_table(block, max_chars)
+        return _split_large_table(block, max_chars, overlap_chars)
 
     # First try splitting by single newlines (e.g. long bullet lists).
     lines = [l for l in block.split("\n") if l.strip()]
