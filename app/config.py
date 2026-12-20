@@ -12,10 +12,11 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8000
 
-    # Placeholder settings for upcoming stages
+    # Local Embedding Model (Stage 3)
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    hf_home: str = "./.hf_cache"
     qdrant_mode: str = "local"
     qdrant_path: str = "./qdrant_data"
     qdrant_url: str = "http://localhost:6333"
