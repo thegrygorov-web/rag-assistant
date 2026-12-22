@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "dataforest_kb"
     retrieval_top_k: int = 5
-    similarity_threshold: float = 0.65
+    similarity_threshold: float = 0.74
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -22,7 +22,7 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 ## 2. User Preferences & Working Style
 
 - **Step-by-step execution:** Implement one stage at a time. Each stage must end with a concrete, runnable or testable check before moving on.
-- **Educational explanations:** Always explain *what* is being done, *how* it works, and *why* a given pattern/tool is chosen (written clearly for someone learning the workflow).
+- **Educational explanations (required in every stage summary & in code):** The user is a beginner/non-specialist code reader. Always explain in plain, accessible language (minimal jargon, clear analogies where helpful) *what* was done, *how* it works, and *why* each decision was made. In code files, write generous, plain-language comments and docstrings—including brief comments next to each imported library at the top of the file explaining what it is used for—so someone learning Python/RAG can follow what each block does and why it is written that way.
 - **Keep PoC simple at the start:**
   - **No Docker Desktop** installed locally -> use **Qdrant local file mode** (`QDRANT_MODE=local`, `./qdrant_data`) via `qdrant-client`.
   - Use **SQLite** for early session/event persistence if needed, keeping repositories easy to migrate to PostgreSQL later.
