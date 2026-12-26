@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # Local Embedding Model (Stage 3)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.1-flash-lite"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     hf_home: str = "./.hf_cache"
     qdrant_mode: str = "local"
