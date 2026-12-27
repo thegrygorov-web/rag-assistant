@@ -155,8 +155,58 @@
   border-radius: 14px;
   font-size: 14px;
   line-height: 1.48;
-  white-space: pre-wrap;
   word-break: break-word;
+}
+
+.df-bubble p {
+  margin: 0 0 8px;
+}
+
+.df-bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.df-bubble ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+
+.df-bubble ul:last-child {
+  margin-bottom: 0;
+}
+
+.df-bubble li {
+  margin-bottom: 4px;
+}
+
+.df-bubble a {
+  color: #047857;
+  text-decoration: underline;
+}
+
+/* Швидкі стартові підказки всередині вікна чату */
+.df-quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.df-quick-btn {
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.df-quick-btn:hover {
+  background: #ecfdf5;
+  border-color: var(--df-primary);
 }
 
 .df-msg--user .df-bubble {

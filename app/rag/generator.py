@@ -144,21 +144,16 @@ def _build_fallback_reply(
     lines: list[str] = []
     if recommendations:
         lines.append(
-            "I don't have a direct, verified answer to that specific question in "
-            "our knowledge base, and I don't want to guess."
+            "I don't have exact details on that specific question, so let me point you "
+            "to the most relevant DATAFOREST resources—or tell me a bit more about your goal:"
         )
-        lines.append("")
-        lines.append("Depending on what you're looking to solve, these DATAFOREST resources may help:")
         for item in recommendations:
-            if item.url:
-                lines.append(f"- **{item.title}** ({item.url})")
-            else:
-                lines.append(f"- **{item.title}**")
+            lines.append(f"- **{item.title}**")
     else:
         lines.append(
-            "I couldn't find verified information about that in our knowledge base. "
-            "I can help with questions about DATAFOREST's data engineering, AI agents, "
-            "generative AI, data science, custom software development, and cloud/DevOps services."
+            "I couldn't find verified details on that specific question. "
+            "I can help with DATAFOREST's data engineering, AI agents, generative AI, "
+            "data science, custom software development, and cloud/DevOps services."
         )
 
     lines.append("")

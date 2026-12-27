@@ -109,12 +109,116 @@
     ui.banner.hidden = false;
   }
 
+  // Безпечно екрануємо HTML, щоб уникнути XSS, а потім форматуємо базовий Markdown.
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatInlineMarkdown(escapedLine) {
+    // Посилання формату [назва](https://...)
+    let out = escapedLine.replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+    );
+    // Окремі URL-адреси без дужок
+    out = out.replace(
+      /(^|[\s(])(https?:\/\/[^\s)<]+)/g,
+      '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>'
+    );
+    // Жирний текст **...**
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return out;
+  }
+
+  function renderFormattedText(container, rawText) {
+    const lines = String(rawText || "").split(/\r?\n/);
+    let currentList = null;
+    let paragraphLines = [];
+
+    function flushParagraph() {
+      if (paragraphLines.length === 0) return;
+      const p = document.createElement("p");
+      p.innerHTML = paragraphLines.map(formatInlineMarkdown).join("<br>");
+      container.appendChild(p);
+      paragraphLines = [];
+    }
+
+    function flushList() {
+      if (!currentList) return;
+      container.appendChild(currentList);
+      currentList = null;
+    }
+
+    lines.forEach((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        flushParagraph();
+        flushList();
+        return;
+      }
+
+      if (trimmed.startsWith("- ")) {
+        flushParagraph();
+        if (!currentList) {
+          currentList = document.createElement("ul");
+        }
+        const li = document.createElement("li");
+        li.innerHTML = formatInlineMarkdown(escapeHtml(trimmed.slice(2)));
+        currentList.appendChild(li);
+      } else {
+        flushList();
+        paragraphLines.push(escapeHtml(line));
+      }
+    });
+
+    flushParagraph();
+    flushList();
+  }
+
+  const QUICK_PROMPTS = [
+    {
+      label: "Engagement models",
+      prompt: "What engagement models does DATAFOREST offer?",
+    },
+    {
+      label: "AI agents & RAG",
+      prompt: "Do you build custom AI agents and RAG systems?",
+    },
+    {
+      label: "Data engineering cases",
+      prompt: "What data engineering case studies do you have?",
+    },
+  ];
+
   function appendGreetingIfEmpty(ui) {
     if (ui.messages.children.length > 0) return;
     appendMessage(ui, {
       role: "assistant",
-      text: "Hi! I'm the Dataforest.ai assistant. Ask me about our data engineering, AI agents, engagement models, or case studies.",
+      text:
+        "Hi! I'm the DATAFOREST assistant. I can help with our services, " +
+        "engagement models, tech stack, and relevant case studies.\n\n" +
+        "What are you looking to build or solve?",
     });
+
+    const quickRow = document.createElement("div");
+    quickRow.className = "df-quick-replies";
+    QUICK_PROMPTS.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "df-quick-btn";
+      btn.textContent = item.label;
+      btn.addEventListener("click", () => {
+        quickRow.remove();
+        sendMessage(ui, item.prompt);
+      });
+      quickRow.appendChild(btn);
+    });
+    ui.messages.appendChild(quickRow);
   }
 
   function appendMessage(ui, opts) {
@@ -123,7 +227,11 @@
 
     const bubble = document.createElement("div");
     bubble.className = "df-bubble" + (opts.isError ? " df-bubble--error" : "");
-    bubble.textContent = opts.text;
+    if (opts.role === "user") {
+      bubble.textContent = opts.text;
+    } else {
+      renderFormattedText(bubble, opts.text);
+    }
     wrapper.appendChild(bubble);
 
     // Якщо бекенд повернув перевірені джерела, рендеримо їх як чіпси.
@@ -433,16 +541,9 @@
 
     ui.form.addEventListener("submit", (event) => {
       event.preventDefault();
+      const quickRow = ui.messages.querySelector(".df-quick-replies");
+      if (quickRow) quickRow.remove();
       sendMessage(ui, ui.input.value);
-    });
-
-    // Підтримка демо-кнопок на тестовій сторінці index.html.
-    document.querySelectorAll("[data-demo-prompt]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const prompt = btn.getAttribute("data-demo-prompt") || "";
-        openWidget(ui, restoredFlag);
-        sendMessage(ui, prompt);
-      });
     });
   }
 
