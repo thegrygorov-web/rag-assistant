@@ -18,7 +18,7 @@ from app.leads.email_sender import MockEmailSender, validate_email_address
 from app.leads.repository import ContactRepository, DeliveryStatus
 from app.leads.service import LeadService
 from app.main import app
-from app.rag.catalog import FallbackCatalog
+from app.rag.catalog import CatalogEntry, FallbackCatalog
 from app.sessions.repository import MessageRepository, SessionRepository, SQLiteDatabase
 from app.sessions.service import SessionService
 from app.sessions.state_machine import SessionState
@@ -144,11 +144,22 @@ def test_delivery_failure_records_lead_captured_separately_from_failed_delivery(
 
 def test_conversational_consent_and_email_capture_via_chat(tmp_path: Path):
     session_service, _, contact_repo, sender = _build_services(tmp_path)
-    catalog = FallbackCatalog(entries=[])
+    catalog = FallbackCatalog(
+        entries=[
+            CatalogEntry(
+                source_id="svc-ai",
+                title="AI Agents & Automation",
+                content_type="service_page",
+                service_category="generative_ai",
+                url="https://dataforest.ai/services/ai",
+                tags=("ai", "automation", "pricing"),
+            )
+        ]
+    )
 
-    # 1. Запит без контексту й без рекомендацій -> бот пропонує Lead Magnet (OFFERING_MAGNET)
+    # 1. Запит без прямого контексту в Qdrant, але з релевантною темою -> бот пропонує Lead Magnet (OFFERING_MAGNET)
     turn1 = session_service.handle_chat_turn(
-        "Unrelated topic without catalog match",
+        "How much does AI automation cost?",
         vector_store=_EmptyVectorStore(),
         catalog=catalog,
     )
@@ -222,16 +233,28 @@ def test_api_deliver_lead_magnet_and_widget_close_preserves_contact(tmp_path: Pa
 
 def test_lead_magnet_is_not_offered_again_after_delivery(tmp_path: Path) -> None:
     session_service, lead_service, _, sender = _build_services(tmp_path)
+    catalog = FallbackCatalog(
+        entries=[
+            CatalogEntry(
+                source_id="svc-ai",
+                title="AI Agents & Automation",
+                content_type="service_page",
+                service_category="generative_ai",
+                url="https://dataforest.ai/services/ai",
+                tags=("ai", "automation", "pricing"),
+            )
+        ]
+    )
     app.dependency_overrides[get_session_service_dep] = lambda: session_service
     app.dependency_overrides[get_lead_service_dep] = lambda: lead_service
     app.dependency_overrides[get_vector_store_dep] = lambda: _EmptyVectorStore()
-    app.dependency_overrides[get_catalog_dep] = lambda: FallbackCatalog(entries=[])
+    app.dependency_overrides[get_catalog_dep] = lambda: catalog
     app.dependency_overrides[get_llm_dep] = lambda: None
 
     try:
         client = TestClient(app)
 
-        first = client.post("/chat", json={"message": "Random unknown topic", "visitor_id": "vis-repeat"})
+        first = client.post("/chat", json={"message": "How much does AI automation cost?", "visitor_id": "vis-repeat"})
         assert first.status_code == 200
         assert first.json()["lead_magnet_offer"] is not None
         session_id = first.json()["session_id"]
@@ -246,7 +269,7 @@ def test_lead_magnet_is_not_offered_again_after_delivery(tmp_path: Path) -> None
         # Повторне fallback-питання у тій же сесії або від того ж visitor_id не пропонує магніт знову.
         follow_up = client.post(
             "/chat",
-            json={"message": "Another unknown topic", "session_id": session_id, "visitor_id": "vis-repeat"},
+            json={"message": "How much does AI automation take?", "session_id": session_id, "visitor_id": "vis-repeat"},
         )
         assert follow_up.status_code == 200
         assert follow_up.json()["lead_magnet_offer"] is None
@@ -254,7 +277,7 @@ def test_lead_magnet_is_not_offered_again_after_delivery(tmp_path: Path) -> None
 
         new_session = client.post(
             "/chat",
-            json={"message": "Third unknown topic", "visitor_id": "vis-repeat"},
+            json={"message": "AI automation pricing details", "visitor_id": "vis-repeat"},
         )
         assert new_session.status_code == 200
         assert new_session.json()["lead_magnet_offer"] is None

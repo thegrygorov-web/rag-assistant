@@ -132,13 +132,14 @@ def _build_fallback_reply(
     catalog: FallbackCatalog,
     *,
     offer_lead_magnet: bool = True,
-) -> tuple[str, list[SourceCitation]]:
+) -> tuple[str, list[SourceCitation], bool]:
     """Формує чесну англомовну відповідь без LLM, коли надійного контексту немає.
 
     Дотримується правил проєкту:
     1. Не вигадує фактів.
     2. Пропонує релевантні перевірені послуги / рішення / кейси / статті з каталогу.
-    3. Пропонує Lead Magnet (DATAFOREST Need-to-Solution Phrasebook), але НЕ вимагає email одразу.
+    3. Пропонує Lead Magnet (DATAFOREST Need-to-Solution Phrasebook) лише для релевантних тем,
+       але НЕ для повного off-topic (де достатньо посилання на консультацію).
     """
     primary_entries, supporting_entries = catalog.recommend_layered(
         query, max_primary=3, max_supporting=3
@@ -147,6 +148,7 @@ def _build_fallback_reply(
     lead_magnet = catalog.lead_magnet
 
     lines: list[str] = []
+    has_relevant_matches = bool(primary_entries or supporting_entries)
     if primary_entries:
         lines.append("Relevant DATAFOREST solutions:")
         for item in primary_entries:
@@ -160,14 +162,15 @@ def _build_fallback_reply(
             "[book a consultation](https://calendly.com/dataforestai/letstalk)."
         )
 
-    if offer_lead_magnet:
+    should_offer_magnet = offer_lead_magnet and has_relevant_matches
+    if should_offer_magnet:
         lines.append("")
         lines.append(
             f"If you'd like a quick overview of how common business and data challenges map to "
             f"our capabilities, I can also share our **{lead_magnet.title}**—{lead_magnet.description[0].lower()}{lead_magnet.description[1:]} "
             "Let me know if you'd like me to send it to your email."
         )
-    return "\n".join(lines), recommendations
+    return "\n".join(lines), recommendations, should_offer_magnet
 
 
 def generate_rag_reply(
@@ -211,7 +214,7 @@ def generate_rag_reply(
     # Крок 3: Якщо надійних фрагментів немає (NO_CONTEXT або LOW_RELEVANCE),
     # НЕ передаємо ненадійні шматки в Gemini — працюємо через перевірений fallback-каталог.
     if not retrieval.is_grounded:
-        fallback_answer, recommendations = _build_fallback_reply(
+        fallback_answer, recommendations, offered_magnet = _build_fallback_reply(
             query, resolved_catalog, offer_lead_magnet=offer_lead_magnet
         )
         return GenerationOutcome(
@@ -220,10 +223,10 @@ def generate_rag_reply(
             grounded=False,
             model=cfg.gemini_model,
             recommendations=recommendations,
-            lead_magnet_offered=offer_lead_magnet,
-            lead_magnet_title=resolved_catalog.lead_magnet.title if offer_lead_magnet else None,
+            lead_magnet_offered=offered_magnet,
+            lead_magnet_title=resolved_catalog.lead_magnet.title if offered_magnet else None,
             lead_magnet_description=(
-                resolved_catalog.lead_magnet.description if offer_lead_magnet else None
+                resolved_catalog.lead_magnet.description if offered_magnet else None
             ),
         )
 

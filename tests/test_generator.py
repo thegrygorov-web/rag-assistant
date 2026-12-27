@@ -238,7 +238,8 @@ def test_generate_rag_reply_no_context_skips_llm() -> None:
     assert outcome.grounded is False
     assert len(llm.calls) == 0
     assert outcome.recommendations == []
-    assert outcome.lead_magnet_offered is True
+    assert "calendly.com/dataforestai/letstalk" in outcome.answer
+    assert outcome.lead_magnet_offered is False
 
 
 def test_generate_rag_reply_surfaces_retriever_technical_error() -> None:
