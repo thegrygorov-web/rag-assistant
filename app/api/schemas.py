@@ -115,3 +115,29 @@ class SessionCloseResponse(BaseModel):
     session_id: str
     state: str
     closed_reason: str | None = None
+
+
+class LeadDeliverRequest(BaseModel):
+    """Запит на збереження контакту та надсилання Lead Magnet на email (Stage 8)."""
+
+    session_id: str = Field(..., min_length=1)
+    email: str = Field(..., min_length=1, max_length=254)
+    consent: bool = Field(
+        default=True,
+        description="Explicit visitor consent to receive the Lead Magnet by email.",
+    )
+
+
+class LeadDeliverResponse(BaseModel):
+    """Результат валідації email, збереження ліда та доставки матеріалу."""
+
+    session_id: str
+    state: str
+    contact_id: str | None = None
+    lead_captured: bool
+    delivery_status: str = Field(
+        ...,
+        description="CONSENT_REQUIRED, INVALID_EMAIL, SUCCEEDED, or FAILED.",
+    )
+    message: str
+    error: str | None = None

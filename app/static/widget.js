@@ -136,25 +136,128 @@
       wrapper.appendChild(renderReferenceBlock("Recommended", opts.recommendations));
     }
 
-    // Якщо бекенд запропонував Lead Magnet (поки без email-форми — її буде додано на Stage 8).
+    // Якщо бекенд запропонував Lead Magnet: спершу питаємо явну згоду, і лише потім показуємо поле email (Stage 8).
     if (opts.leadMagnetOffer && opts.leadMagnetOffer.title) {
-      const card = document.createElement("div");
-      card.className = "df-magnet-card";
-
-      const title = document.createElement("div");
-      title.className = "df-magnet-title";
-      title.textContent = "Suggested resource: " + opts.leadMagnetOffer.title;
-
-      const desc = document.createElement("div");
-      desc.textContent = opts.leadMagnetOffer.description || "";
-
-      card.appendChild(title);
-      card.appendChild(desc);
-      wrapper.appendChild(card);
+      wrapper.appendChild(renderLeadMagnetCard(ui, opts.leadMagnetOffer));
     }
 
     ui.messages.appendChild(wrapper);
     ui.messages.scrollTop = ui.messages.scrollHeight;
+  }
+
+  function renderLeadMagnetCard(ui, offer) {
+    const card = document.createElement("div");
+    card.className = "df-magnet-card";
+
+    const title = document.createElement("div");
+    title.className = "df-magnet-title";
+    title.textContent = "Suggested resource: " + offer.title;
+    card.appendChild(title);
+
+    if (offer.description) {
+      const desc = document.createElement("div");
+      desc.textContent = offer.description;
+      card.appendChild(desc);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "df-magnet-actions";
+
+    const acceptBtn = document.createElement("button");
+    acceptBtn.type = "button";
+    acceptBtn.className = "df-magnet-btn df-magnet-btn--primary";
+    acceptBtn.textContent = "Yes, email it to me";
+
+    const declineBtn = document.createElement("button");
+    declineBtn.type = "button";
+    declineBtn.className = "df-magnet-btn";
+    declineBtn.textContent = "No thanks";
+
+    actions.appendChild(acceptBtn);
+    actions.appendChild(declineBtn);
+    card.appendChild(actions);
+
+    const emailForm = document.createElement("form");
+    emailForm.className = "df-magnet-form";
+    emailForm.hidden = true;
+
+    const emailInput = document.createElement("input");
+    emailInput.type = "email";
+    emailInput.className = "df-magnet-input";
+    emailInput.placeholder = "name@company.com";
+    emailInput.required = true;
+
+    const submitBtn = document.createElement("button");
+    submitBtn.type = "submit";
+    submitBtn.className = "df-magnet-btn df-magnet-btn--primary";
+    submitBtn.textContent = "Send guide";
+
+    const statusEl = document.createElement("div");
+    statusEl.className = "df-magnet-status";
+    statusEl.hidden = true;
+
+    emailForm.appendChild(emailInput);
+    emailForm.appendChild(submitBtn);
+    card.appendChild(emailForm);
+    card.appendChild(statusEl);
+
+    acceptBtn.addEventListener("click", () => {
+      actions.hidden = true;
+      emailForm.hidden = false;
+      emailInput.focus();
+      ui.messages.scrollTop = ui.messages.scrollHeight;
+    });
+
+    declineBtn.addEventListener("click", () => {
+      actions.hidden = true;
+      statusEl.hidden = false;
+      statusEl.textContent = "No problem—feel free to keep asking questions!";
+    });
+
+    emailForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const sessionId = getSessionId();
+      if (!sessionId) return;
+
+      emailInput.disabled = true;
+      submitBtn.disabled = true;
+      statusEl.hidden = true;
+      statusEl.className = "df-magnet-status";
+
+      try {
+        const resp = await fetch(`${API_BASE}/leads/deliver`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: sessionId,
+            email: emailInput.value.trim(),
+            consent: true,
+          }),
+        });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        statusEl.hidden = false;
+        statusEl.textContent = data.message;
+
+        if (data.delivery_status === "SUCCEEDED") {
+          emailForm.hidden = true;
+          statusEl.classList.add("df-magnet-status--ok");
+        } else {
+          statusEl.classList.add("df-magnet-status--err");
+        }
+      } catch (_err) {
+        statusEl.hidden = false;
+        statusEl.classList.add("df-magnet-status--err");
+        statusEl.textContent = "Unable to send right now. Please try again in a moment.";
+      } finally {
+        emailInput.disabled = false;
+        submitBtn.disabled = false;
+      }
+    });
+
+    return card;
   }
 
   function renderReferenceBlock(labelText, items) {

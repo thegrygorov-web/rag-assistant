@@ -14,7 +14,10 @@ from typing import Any, Callable  # Підказки типів для ін'єк
 
 # Наші власні модулі проєкту:
 from app.config import Settings, get_settings  # Налаштування тайм-аутів і шляху до SQLite
-from app.rag.catalog import FallbackCatalog  # Перевірений каталог рекомендацій DATAFOREST
+from app.leads.email_sender import create_email_sender  # Відправник email (mock / smtp / resend)
+from app.leads.repository import ContactRepository  # Окреме збереження контактів (Stage 8)
+from app.leads.service import LeadService  # Оркестратор згоди та доставки Lead Magnet (Stage 8)
+from app.rag.catalog import DEFAULT_LEAD_MAGNET, FallbackCatalog  # Перевірений каталог рекомендацій DATAFOREST
 from app.rag.generator import GenerationOutcome, generate_rag_reply  # RAG-пайплайн (Stage 5)
 from app.rag.retriever import RetrievalStatus  # Статуси пошуку (SUFFICIENT, LOW_RELEVANCE, NO_CONTEXT, TECHNICAL_ERROR)
 from app.sessions.repository import (  # Робота з таблицями sessions і messages у SQLite
@@ -126,6 +129,59 @@ def detect_topic_change(
     return is_standalone_question and overlap < 0.2
 
 
+_CONSENT_PHRASES = (
+    "yes",
+    "yeah",
+    "yep",
+    "sure",
+    "ok",
+    "okay",
+    "please",
+    "send it",
+    "send me",
+    "sounds good",
+    "go ahead",
+    "i'd like",
+    "i would like",
+)
+
+_DECLINE_PHRASES = (
+    "no",
+    "no thanks",
+    "no thank you",
+    "not now",
+    "nope",
+    "skip",
+    "cancel",
+    "never mind",
+    "nevermind",
+    "decline",
+)
+
+_EMAIL_TOKEN_RE = re.compile(r"[^\s,;<>]+@[^\s,;<>]+")
+
+
+def _is_consent_reply(text: str) -> bool:
+    lowered = text.strip().lower()
+    return any(
+        lowered == phrase or lowered.startswith(phrase + " ") or lowered.startswith(phrase + ",")
+        for phrase in _CONSENT_PHRASES
+    )
+
+
+def _is_decline_reply(text: str) -> bool:
+    lowered = text.strip().lower()
+    return any(
+        lowered == phrase or lowered.startswith(phrase + " ") or lowered.startswith(phrase + ",")
+        for phrase in _DECLINE_PHRASES
+    )
+
+
+def _extract_email_candidate(text: str) -> str | None:
+    match = _EMAIL_TOKEN_RE.search(text.strip())
+    return match.group(0) if match else None
+
+
 @dataclass
 class ChatTurnResult:
     """Повний результат одного ходу розмови разом зі станом сесії."""
@@ -145,6 +201,7 @@ class SessionService:
         session_repo: SessionRepository,
         message_repo: MessageRepository,
         *,
+        lead_service: LeadService | None = None,
         settings: Settings | None = None,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
@@ -152,6 +209,7 @@ class SessionService:
         self.messages = message_repo
         self.settings = settings or get_settings()
         self._clock = clock
+        self.lead_service = lead_service
 
     @classmethod
     def from_settings(
@@ -163,9 +221,20 @@ class SessionService:
         """Зручний конструктор для продакшену: підключає SQLite за шляхом із `.env`."""
         cfg = settings or get_settings()
         db = SQLiteDatabase(cfg.sqlite_db_path)
+        session_repo = SessionRepository(db)
+        message_repo = MessageRepository(db)
+        lead_service = LeadService(
+            session_repo,
+            ContactRepository(db),
+            create_email_sender(cfg),
+            message_repo=message_repo,
+            settings=cfg,
+            clock=clock,
+        )
         return cls(
-            SessionRepository(db),
-            MessageRepository(db),
+            session_repo,
+            message_repo,
+            lead_service=lead_service,
             settings=cfg,
             clock=clock,
         )
@@ -290,6 +359,200 @@ class SessionService:
         self.sessions.save(session)
         return session
 
+    @staticmethod
+    def _build_lead_outcome(answer: str) -> GenerationOutcome:
+        """Формує безпечну відповідь без виклику LLM для діалогу згоди та збору email."""
+        return GenerationOutcome(
+            answer=answer,
+            status=RetrievalStatus.SUFFICIENT,
+            grounded=True,
+            model="lead_magnet_flow",
+        )
+
+    def _handle_lead_magnet_turn(
+        self,
+        *,
+        session: SessionRecord,
+        message: str,
+        resumed: bool,
+        transitions: list[str],
+        now: datetime,
+    ) -> ChatTurnResult | None:
+        """Обробляє відповідь користувача у станах `OFFERING_MAGNET` та `CAPTURING_EMAIL`."""
+        if session.state not in (
+            SessionState.OFFERING_MAGNET,
+            SessionState.CAPTURING_EMAIL,
+        ):
+            return None
+
+        lowered = message.strip().lower()
+        email_candidate = _extract_email_candidate(message)
+        is_question = (
+            "?" in lowered or lowered.startswith(_QUESTION_STARTERS)
+        ) and not email_candidate
+
+        # Якщо користувач поставив нове самостійне запитання — переходимо до звичайного RAG.
+        if is_question:
+            return None
+
+        if session.state == SessionState.OFFERING_MAGNET:
+            if _is_decline_reply(message):
+                self._transition(
+                    session, SessionState.WAITING_FOR_INPUT, now=now, history=transitions
+                )
+                session.last_activity_at = now
+                self.messages.add(
+                    session_id=session.session_id,
+                    role="user",
+                    verbatim_text=message,
+                    state_at_time=session.state,
+                    analytical_metadata={"event": "LEAD_MAGNET_DECLINED", "resumed": resumed},
+                    now=now,
+                )
+                reply = (
+                    "No problem at all! Let me know if you have any other questions "
+                    "about DATAFOREST services or case studies."
+                )
+                self.messages.add(
+                    session_id=session.session_id,
+                    role="assistant",
+                    verbatim_text=reply,
+                    state_at_time=session.state,
+                    grounded=True,
+                    now=now,
+                )
+                self.sessions.save(session)
+                return ChatTurnResult(
+                    session=session,
+                    outcome=self._build_lead_outcome(reply),
+                    resumed=resumed,
+                    transitions=transitions,
+                )
+
+            if _is_consent_reply(message) or email_candidate:
+                self.messages.add(
+                    session_id=session.session_id,
+                    role="user",
+                    verbatim_text=message,
+                    state_at_time=SessionState.OFFERING_MAGNET,
+                    analytical_metadata={"event": "LEAD_MAGNET_REQUESTED", "resumed": resumed},
+                    now=now,
+                )
+                # Якщо користувач одразу дав згоду разом із email — доставляємо одразу.
+                if email_candidate and self.lead_service is not None:
+                    result = self.lead_service.deliver_lead_magnet(
+                        session_id=session.session_id,
+                        email=email_candidate,
+                        consent=True,
+                        consent_source="chat_consent",
+                    )
+                    updated = self.sessions.get(session.session_id) or session
+                    transitions.append(updated.state.value)
+                    return ChatTurnResult(
+                        session=updated,
+                        outcome=self._build_lead_outcome(result.message),
+                        resumed=resumed,
+                        transitions=transitions,
+                    )
+
+                # Інакше просимо email після явної згоди (CAPTURING_EMAIL).
+                self._transition(
+                    session, SessionState.CAPTURING_EMAIL, now=now, history=transitions
+                )
+                session.last_activity_at = now
+                reply = (
+                    f"Great! Please share the email address where you'd like me to send "
+                    f"the {DEFAULT_LEAD_MAGNET.title}."
+                )
+                self.messages.add(
+                    session_id=session.session_id,
+                    role="assistant",
+                    verbatim_text=reply,
+                    state_at_time=session.state,
+                    grounded=True,
+                    now=now,
+                )
+                self.sessions.save(session)
+                return ChatTurnResult(
+                    session=session,
+                    outcome=self._build_lead_outcome(reply),
+                    resumed=resumed,
+                    transitions=transitions,
+                )
+
+            return None
+
+        # Стан CAPTURING_EMAIL: чекаємо саме на email (або відмову).
+        if _is_decline_reply(message):
+            self._transition(
+                session, SessionState.WAITING_FOR_INPUT, now=now, history=transitions
+            )
+            session.last_activity_at = now
+            self.messages.add(
+                session_id=session.session_id,
+                role="user",
+                verbatim_text=message,
+                state_at_time=session.state,
+                analytical_metadata={"event": "EMAIL_CAPTURE_CANCELLED", "resumed": resumed},
+                now=now,
+            )
+            reply = "No problem—I won't send an email. Feel free to ask anything else!"
+            self.messages.add(
+                session_id=session.session_id,
+                role="assistant",
+                verbatim_text=reply,
+                state_at_time=session.state,
+                grounded=True,
+                now=now,
+            )
+            self.sessions.save(session)
+            return ChatTurnResult(
+                session=session,
+                outcome=self._build_lead_outcome(reply),
+                resumed=resumed,
+                transitions=transitions,
+            )
+
+        self.messages.add(
+            session_id=session.session_id,
+            role="user",
+            verbatim_text=message,
+            state_at_time=SessionState.CAPTURING_EMAIL,
+            analytical_metadata={"event": "EMAIL_SUBMITTED", "resumed": resumed},
+            now=now,
+        )
+
+        if self.lead_service is None:
+            return None
+
+        raw_email = email_candidate or message.strip()
+        result = self.lead_service.deliver_lead_magnet(
+            session_id=session.session_id,
+            email=raw_email,
+            consent=True,
+            consent_source="chat_consent",
+        )
+        updated = self.sessions.get(session.session_id) or session
+        transitions.append(updated.state.value)
+
+        # При невалідному email `deliver_lead_magnet` не пише повідомлення в чат — запишемо його тут.
+        if result.delivery_status == "INVALID_EMAIL":
+            self.messages.add(
+                session_id=session.session_id,
+                role="assistant",
+                verbatim_text=result.message,
+                state_at_time=updated.state,
+                grounded=True,
+                now=now,
+            )
+
+        return ChatTurnResult(
+            session=updated,
+            outcome=self._build_lead_outcome(result.message),
+            resumed=resumed,
+            transitions=transitions,
+        )
+
     def handle_chat_turn(
         self,
         message: str,
@@ -310,7 +573,18 @@ class SessionService:
         )
         transitions: list[str] = [session.state.value]
 
-        # 1. Аналізуємо тему й сигнали окремо від дослівного тексту користувача.
+        # 1. Якщо сесія чекає на згоду або email для Lead Magnet — обробляємо це до RAG.
+        lead_turn = self._handle_lead_magnet_turn(
+            session=session,
+            message=message,
+            resumed=resumed,
+            transitions=transitions,
+            now=now,
+        )
+        if lead_turn is not None:
+            return lead_turn
+
+        # 2. Аналізуємо тему й сигнали окремо від дослівного тексту користувача.
         topic_changed = detect_topic_change(session.last_topic, message, session.state)
         signals = extract_analytical_signals(message)
 

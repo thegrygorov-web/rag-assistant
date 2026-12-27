@@ -33,6 +33,17 @@ class Settings(BaseSettings):
     # Web Widget & CORS (Stage 7)
     cors_origins: str = "*"
 
+    # Lead Magnet & Email Delivery (Stage 8)
+    email_provider: str = "mock"  # "mock", "smtp", або "resend"
+    email_from: str = "assistant@dataforest.ai"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = True
+    resend_api_key: str = ""
+    lead_magnet_path: str = "resources/lead_magnets/pain_to_solution_guide.md"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

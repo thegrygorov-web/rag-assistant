@@ -228,6 +228,66 @@
   margin-bottom: 4px;
 }
 
+.df-magnet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.df-magnet-btn {
+  border: 1px solid #93c5fd;
+  background: #ffffff;
+  color: #1e3a8a;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.df-magnet-btn--primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.df-magnet-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.df-magnet-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.df-magnet-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  background: #ffffff;
+}
+
+.df-magnet-status {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.df-magnet-status--ok {
+  color: #047857;
+  font-weight: 600;
+}
+
+.df-magnet-status--err {
+  color: #b91c1c;
+}
+
 /* Індикатор набору тексту під час очікування відповіді */
 .df-typing {
   font-size: 12.5px;

@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException  # Інструменти 
 from app.api.schemas import (  # Pydantic-схеми вхідного та вихідного JSON для API
     ChatRequest,
     ChatResponse,
+    LeadDeliverRequest,
+    LeadDeliverResponse,
     LeadMagnetOffer,
     SessionCloseRequest,
     SessionCloseResponse,
@@ -19,6 +21,7 @@ from app.api.schemas import (  # Pydantic-схеми вхідного та ви�
     SourceReference,
 )
 from app.config import Settings, get_settings  # Налаштування з .env
+from app.leads.service import LeadService, SessionNotFoundError  # Сервіс Lead Magnet і доставки email (Stage 8)
 from app.rag.catalog import FallbackCatalog  # Перевірений каталог послуг/кейсів/статей та Lead Magnet
 from app.rag.embeddings import get_embeddings  # Локальна модель ембеддінгів BAAI/bge-small-en-v1.5
 from app.rag.vectorstore import get_qdrant_client, get_vector_store  # Підключення до Qdrant
@@ -66,6 +69,17 @@ def _get_cached_session_service() -> SessionService:
 def get_session_service_dep() -> SessionService:
     """Dependency для сервісу сесій (легко підмінюється в тестах)."""
     return _get_cached_session_service()
+
+
+@lru_cache
+def _get_cached_lead_service() -> LeadService:
+    """Один раз ініціалізує сервіс Lead Magnet (контакти в SQLite + email-відправник)."""
+    return LeadService.from_settings(get_settings())
+
+
+def get_lead_service_dep() -> LeadService:
+    """Dependency для сервісу доставки Lead Magnet (легко підмінюється в тестах)."""
+    return _get_cached_lead_service()
 
 
 @router.get("/health")
@@ -198,4 +212,31 @@ def close_session(
         session_id=session.session_id,
         state=session.state.value,
         closed_reason=session.closed_reason,
+    )
+
+
+@router.post("/leads/deliver", response_model=LeadDeliverResponse)
+def deliver_lead_magnet(
+    payload: LeadDeliverRequest,
+    lead_service: LeadService = Depends(get_lead_service_dep),
+) -> LeadDeliverResponse:
+    """Validate consent & email, capture contact separately, and deliver the Lead Magnet."""
+    try:
+        result = lead_service.deliver_lead_magnet(
+            session_id=payload.session_id,
+            email=payload.email,
+            consent=payload.consent,
+            consent_source="widget_form",
+        )
+    except SessionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    return LeadDeliverResponse(
+        session_id=result.session_id,
+        state=result.state.value,
+        contact_id=result.contact_id,
+        lead_captured=result.lead_captured,
+        delivery_status=result.delivery_status,
+        message=result.message,
+        error=result.error,
     )
