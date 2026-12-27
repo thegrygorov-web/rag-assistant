@@ -69,11 +69,14 @@ def get_gemini_llm(settings: Settings | None = None) -> ChatGoogleGenerativeAI:
         )
 
     # Низька temperature (0.2) робить відповіді стриманішими, точнішими й менш схильними до вигадок.
+    # Обмежуємо timeout=25с і max_retries=1, щоб запит не зависав назавжди при збої мережі/API.
     return ChatGoogleGenerativeAI(
         model=cfg.gemini_model,
         google_api_key=api_key,
         temperature=0.2,
         max_output_tokens=600,
+        timeout=25,
+        max_retries=1,
     )
 
 

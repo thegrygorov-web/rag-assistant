@@ -457,10 +457,14 @@
     ui.sendBtn.disabled = true;
     ui.typing.hidden = false;
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
     try {
       const resp = await fetch(`${API_BASE}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           message: trimmed,
           session_id: getSessionId(),
@@ -498,6 +502,7 @@
         isError: true,
       });
     } finally {
+      clearTimeout(timeoutId);
       ui.typing.hidden = true;
       ui.input.disabled = false;
       ui.sendBtn.disabled = false;
