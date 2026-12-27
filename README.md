@@ -11,6 +11,7 @@ Step-by-step implementation of the Dataforest.ai website RAG assistant.
 - **Stage 5 — RAG API & Gemini Guardrails:** Grounded generation with Google Gemini (`app/rag/prompts.py`, `app/rag/generator.py`), verified fallback catalog and Lead Magnet offer (`app/rag/catalog.py`, `resources/lead_magnets/pain_to_solution_guide.md`), and `POST /chat` endpoint (`app/api/schemas.py`, `app/api/routes.py`).
 - **Stage 6 — Sessions & State Machine:** Explicit 14-state machine (`app/sessions/state_machine.py`), SQLite persistence behind repositories (`app/sessions/repository.py`), 10-minute inactivity timeout & 30-minute recovery window (`app/sessions/service.py`), plus `session_id`/`state` in `POST /chat` and `GET /sessions/{session_id}` / `POST /sessions/{session_id}/close`.
 - **Stage 7 — Web Widget:** Thin HTML/CSS/JS floating chat widget (`app/static/index.html`, `app/static/widget.css`, `app/static/widget.js`) served by FastAPI at `/` and `/static/*` with CORS enabled (`app/main.py`). Stores only `visitor_id` and `session_id` in `localStorage` and delegates all RAG & session logic to the backend.
+- **Stage 8 — Lead Magnet & Email Delivery:** Explicit consent flow, email validation (`CAPTURING_EMAIL` loop on invalid email), separate SQLite `contacts` table (`app/leads/repository.py`), pluggable email senders (`mock`, `smtp`, `resend` in `app/leads/email_sender.py`), delivery orchestrator (`app/leads/service.py`), `POST /leads/deliver`, conversational consent/email capture in `app/sessions/service.py`, and interactive consent/email UI in the widget.
 
 ## Quick Start
 
@@ -30,7 +31,7 @@ Step-by-step implementation of the Dataforest.ai website RAG assistant.
    ```powershell
    uvicorn app.main:app --reload
    ```
-   Open `http://127.0.0.1:8000/health` in your browser.
+   Open `http://127.0.0.1:8000/` (widget demo) or `http://127.0.0.1:8000/health` in your browser.
 
 ## RAG Pipeline Commands
 
