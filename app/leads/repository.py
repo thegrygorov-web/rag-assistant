@@ -172,6 +172,21 @@ class ContactRepository:
             ).fetchone()
         return self._row_to_record(row) if row is not None else None
 
+    def has_delivered_for_session_or_visitor(
+        self, session_id: str, visitor_id: str
+    ) -> bool:
+        """Перевіряє, чи вже успішно надсилався Lead Magnet у цій сесії або цьому відвідувачу."""
+        with self.db.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT 1 FROM contacts
+                WHERE (session_id = ? OR visitor_id = ?) AND delivery_status = ?
+                LIMIT 1
+                """,
+                (session_id, visitor_id, DeliveryStatus.SUCCEEDED.value),
+            ).fetchone()
+        return row is not None
+
     def mark_delivery_succeeded(
         self, contact_id: str, *, now: datetime | None = None
     ) -> ContactRecord | None:

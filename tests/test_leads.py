@@ -218,3 +218,45 @@ def test_api_deliver_lead_magnet_and_widget_close_preserves_contact(tmp_path: Pa
         assert len(contact_repo.list_by_session(session_id)) == 1
     finally:
         app.dependency_overrides.clear()
+
+
+def test_lead_magnet_is_not_offered_again_after_delivery(tmp_path: Path) -> None:
+    session_service, lead_service, _, sender = _build_services(tmp_path)
+    app.dependency_overrides[get_session_service_dep] = lambda: session_service
+    app.dependency_overrides[get_lead_service_dep] = lambda: lead_service
+    app.dependency_overrides[get_vector_store_dep] = lambda: _EmptyVectorStore()
+    app.dependency_overrides[get_catalog_dep] = lambda: FallbackCatalog(entries=[])
+    app.dependency_overrides[get_llm_dep] = lambda: None
+
+    try:
+        client = TestClient(app)
+
+        first = client.post("/chat", json={"message": "Random unknown topic", "visitor_id": "vis-repeat"})
+        assert first.status_code == 200
+        assert first.json()["lead_magnet_offer"] is not None
+        session_id = first.json()["session_id"]
+
+        deliver = client.post(
+            "/leads/deliver",
+            json={"session_id": session_id, "email": "lead@company.com", "consent": True},
+        )
+        assert deliver.status_code == 200
+        assert len(sender.sent_emails) == 1
+
+        # Повторне fallback-питання у тій же сесії або від того ж visitor_id не пропонує магніт знову.
+        follow_up = client.post(
+            "/chat",
+            json={"message": "Another unknown topic", "session_id": session_id, "visitor_id": "vis-repeat"},
+        )
+        assert follow_up.status_code == 200
+        assert follow_up.json()["lead_magnet_offer"] is None
+        assert "Need-to-Solution Phrasebook" not in follow_up.json()["answer"]
+
+        new_session = client.post(
+            "/chat",
+            json={"message": "Third unknown topic", "visitor_id": "vis-repeat"},
+        )
+        assert new_session.status_code == 200
+        assert new_session.json()["lead_magnet_offer"] is None
+    finally:
+        app.dependency_overrides.clear()

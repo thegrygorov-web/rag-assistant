@@ -130,6 +130,8 @@ def _catalog_to_citations(entries: list[CatalogEntry]) -> list[SourceCitation]:
 def _build_fallback_reply(
     query: str,
     catalog: FallbackCatalog,
+    *,
+    offer_lead_magnet: bool = True,
 ) -> tuple[str, list[SourceCitation]]:
     """Формує чесну англомовну відповідь без LLM, коли надійного контексту немає.
 
@@ -158,12 +160,13 @@ def _build_fallback_reply(
             "[book a consultation](https://calendly.com/dataforestai/letstalk)."
         )
 
-    lines.append("")
-    lines.append(
-        f"If you'd like a quick overview of how common business and data challenges map to "
-        f"our capabilities, I can also share our **{lead_magnet.title}**—{lead_magnet.description[0].lower()}{lead_magnet.description[1:]} "
-        "Let me know if you'd like me to send it to your email."
-    )
+    if offer_lead_magnet:
+        lines.append("")
+        lines.append(
+            f"If you'd like a quick overview of how common business and data challenges map to "
+            f"our capabilities, I can also share our **{lead_magnet.title}**—{lead_magnet.description[0].lower()}{lead_magnet.description[1:]} "
+            "Let me know if you'd like me to send it to your email."
+        )
     return "\n".join(lines), recommendations
 
 
@@ -176,6 +179,7 @@ def generate_rag_reply(
     content_type: str | None = None,
     service_category: str | None = None,
     settings: Settings | None = None,
+    offer_lead_magnet: bool = True,
 ) -> GenerationOutcome:
     """Виконує повний RAG-цикл: пошук контексту -> перевірка порогу -> Gemini або безпечний fallback."""
     cfg = settings or get_settings()
@@ -207,16 +211,20 @@ def generate_rag_reply(
     # Крок 3: Якщо надійних фрагментів немає (NO_CONTEXT або LOW_RELEVANCE),
     # НЕ передаємо ненадійні шматки в Gemini — працюємо через перевірений fallback-каталог.
     if not retrieval.is_grounded:
-        fallback_answer, recommendations = _build_fallback_reply(query, resolved_catalog)
+        fallback_answer, recommendations = _build_fallback_reply(
+            query, resolved_catalog, offer_lead_magnet=offer_lead_magnet
+        )
         return GenerationOutcome(
             answer=fallback_answer,
             status=retrieval.status,
             grounded=False,
             model=cfg.gemini_model,
             recommendations=recommendations,
-            lead_magnet_offered=True,
-            lead_magnet_title=resolved_catalog.lead_magnet.title,
-            lead_magnet_description=resolved_catalog.lead_magnet.description,
+            lead_magnet_offered=offer_lead_magnet,
+            lead_magnet_title=resolved_catalog.lead_magnet.title if offer_lead_magnet else None,
+            lead_magnet_description=(
+                resolved_catalog.lead_magnet.description if offer_lead_magnet else None
+            ),
         )
 
     # Крок 4: Контекст надійний (SUFFICIENT) — формуємо промпт і викликаємо Gemini API.

@@ -621,6 +621,12 @@ class SessionService:
         self._transition(
             session, SessionState.RETRIEVING_CONTEXT, now=now, history=transitions
         )
+        already_delivered = (
+            self.lead_service is not None
+            and self.lead_service.contacts.has_delivered_for_session_or_visitor(
+                session.session_id, session.visitor_id
+            )
+        )
         outcome = generate_rag_reply(
             message,
             vector_store=vector_store,
@@ -629,6 +635,7 @@ class SessionService:
             content_type=content_type,
             service_category=service_category,
             settings=self.settings,
+            offer_lead_magnet=not already_delivered,
         )
 
         # 4. Визначаємо наступні стани залежно від результату RAG.
