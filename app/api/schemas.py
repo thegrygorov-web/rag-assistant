@@ -14,6 +14,14 @@ class ChatRequest(BaseModel):
         max_length=2000,
         description="Visitor question in plain text.",
     )
+    session_id: str | None = Field(
+        default=None,
+        description="Existing conversation session ID (omit to start a new session).",
+    )
+    visitor_id: str | None = Field(
+        default=None,
+        description="Anonymous visitor identifier tracked by the widget.",
+    )
     content_type: str | None = Field(
         default=None,
         description="Optional metadata filter (e.g. service_page, case_study, article).",
@@ -43,6 +51,11 @@ class LeadMagnetOffer(BaseModel):
 class ChatResponse(BaseModel):
     """Вихідний JSON-контракт від `POST /chat`."""
 
+    session_id: str
+    visitor_id: str
+    state: str
+    resumed: bool = False
+    topic_changed: bool = False
     answer: str
     status: str = Field(
         ...,
@@ -54,3 +67,51 @@ class ChatResponse(BaseModel):
     recommendations: list[SourceReference] = Field(default_factory=list)
     lead_magnet_offer: LeadMagnetOffer | None = None
     error_type: str | None = None
+
+
+class SessionMessageItem(BaseModel):
+    """Одне повідомлення з історії сесії (дослівний текст окремо від аналітики)."""
+
+    message_id: str
+    role: str
+    verbatim_text: str
+    state_at_time: str
+    retrieval_status: str | None = None
+    grounded: bool | None = None
+    created_at: str
+
+
+class SessionDetailsResponse(BaseModel):
+    """Детальний стан сесії та її історія повідомлень для `GET /sessions/{session_id}`."""
+
+    session_id: str
+    visitor_id: str
+    state: str
+    previous_state: str | None = None
+    qualification_turns: int
+    detected_intent: str | None = None
+    detected_needs: list[str] = Field(default_factory=list)
+    pain_points: list[str] = Field(default_factory=list)
+    lead_magnet_offered: bool = False
+    closed_reason: str | None = None
+    created_at: str
+    last_activity_at: str
+    abandoned_at: str | None = None
+    messages: list[SessionMessageItem] = Field(default_factory=list)
+
+
+class SessionCloseRequest(BaseModel):
+    """Запит на закриття сесії (наприклад, коли відвідувач закрив віджет)."""
+
+    reason: str = Field(
+        default="USER_CLOSED",
+        description="Close reason (e.g. USER_CLOSED, TOPIC_COMPLETED, USER_DECLINED).",
+    )
+
+
+class SessionCloseResponse(BaseModel):
+    """Відповідь після закриття сесії."""
+
+    session_id: str
+    state: str
+    closed_reason: str | None = None

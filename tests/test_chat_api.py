@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+import tempfile
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 
-from app.api.routes import get_catalog_dep, get_llm_dep, get_vector_store_dep
+from app.api.routes import (
+    get_catalog_dep,
+    get_llm_dep,
+    get_session_service_dep,
+    get_vector_store_dep,
+)
+from app.config import Settings
 from app.main import create_app
 from app.rag.catalog import CatalogEntry, FallbackCatalog
+from app.sessions.repository import MessageRepository, SessionRepository, SQLiteDatabase
+from app.sessions.service import SessionService
 
 
 class StubVectorStore:
@@ -53,9 +63,17 @@ def _stub_catalog() -> FallbackCatalog:
 
 def _make_client(store, llm) -> TestClient:
     app = create_app()
+    tmp_dir = Path(tempfile.mkdtemp())
+    db = SQLiteDatabase(tmp_dir / "chat_api_test.db")
+    session_service = SessionService(
+        SessionRepository(db),
+        MessageRepository(db),
+        settings=Settings(sqlite_db_path=str(tmp_dir / "chat_api_test.db")),
+    )
     app.dependency_overrides[get_vector_store_dep] = lambda: store
     app.dependency_overrides[get_catalog_dep] = _stub_catalog
     app.dependency_overrides[get_llm_dep] = lambda: llm
+    app.dependency_overrides[get_session_service_dep] = lambda: session_service
     return TestClient(app)
 
 
