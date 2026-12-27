@@ -238,12 +238,7 @@
     }
     wrapper.appendChild(bubble);
 
-    // Якщо бекенд повернув перевірені джерела, рендеримо їх як чіпси.
-    if (Array.isArray(opts.sources) && opts.sources.length > 0) {
-      wrapper.appendChild(renderReferenceBlock("Sources", opts.sources));
-    }
-
-    // Якщо бекенд повернув fallback-рекомендації (послуги, кейси, статті).
+    // Якщо бекенд повернув підкріплюючі рекомендації (кейси, статті).
     if (Array.isArray(opts.recommendations) && opts.recommendations.length > 0) {
       wrapper.appendChild(renderReferenceBlock("Recommended", opts.recommendations));
     }
