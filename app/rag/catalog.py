@@ -31,12 +31,14 @@ SUPPORTING_CONTENT_TYPES: frozenset[str] = frozenset({"case_study", "article"})
 # Невеликий список поширених службових слів англійською, які не допомагають у підборі теми.
 _STOPWORDS: frozenset[str] = frozenset(
     {
-        "a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "do",
-        "does", "for", "from", "have", "how", "i", "if", "in", "into", "is",
-        "it", "me", "my", "need", "of", "on", "or", "our", "please", "tell",
-        "that", "the", "their", "them", "they", "this", "to", "us", "we",
-        "what", "when", "where", "which", "who", "why", "will", "with", "you",
-        "your",
+        "a", "also", "an", "and", "any", "are", "as", "at", "be", "but", "by",
+        "can", "could", "do", "does", "find", "for", "from", "get", "give",
+        "have", "help", "how", "i", "if", "in", "into", "is", "it", "just",
+        "know", "like", "looking", "make", "many", "me", "more", "much", "my",
+        "need", "of", "on", "or", "our", "please", "should", "some", "tell",
+        "that", "the", "their", "them", "they", "this", "to", "us", "want",
+        "we", "what", "when", "where", "which", "who", "why", "will", "with",
+        "would", "you", "your",
     }
 )
 
