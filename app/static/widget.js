@@ -200,9 +200,9 @@
     appendMessage(ui, {
       role: "assistant",
       text:
-        "Hi! I'm the DATAFOREST assistant. I can help with our services, " +
-        "engagement models, tech stack, and relevant case studies.\n\n" +
-        "What are you looking to build or solve?",
+        "Hi! I'm the Dataforest assistant. We help businesses with their data foundation, " +
+        "AI-Driven Platforms, Custom Software, AI Agents, and other data engineering and " +
+        "integration challenges.",
     });
 
     const quickRow = document.createElement("div");
