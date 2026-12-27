@@ -1,6 +1,6 @@
 # Dataforest.ai RAG Assistant (PoC) — Project Context & Handoff
 
-**Last updated:** 2026-12-06  
+**Last updated:** 2026-12-27  
 **Project root:** `D:\rag-assistant`  
 **GitHub account:** `https://github.com/thegrygorov-web`
 
@@ -45,7 +45,7 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 - **Embeddings:** Local model (`BAAI/bge-small-en-v1.5` candidate; `all-MiniLM-L6-v2` mentioned earlier — compare on real docs)
 - **Vector DB:** Qdrant (local storage mode for PoC)
 - **LLM:** Google Gemini API (specific model to be chosen based on quality/latency/cost; `gemini-2.5-flash` is placeholder in `.env.example`)
-- **Frontend:** Floating web chat widget in HTML / CSS / JavaScript
+- **Frontend:** Floating web chat widget in HTML / CSS / JavaScript (thin UI layer only: renders chat, stores `session_id`, talks to FastAPI; all state machine, 5/15-min timeout, and email-consent logic stays in Python/FastAPI)
 - **Auxiliary / Future Components:** PostgreSQL (sessions/history), Langfuse (tracing), Docker (containerization), Cloudflare Tunnel (temporary demo access only, not production), LangGraph (optional; start with explicit Python state machine)
 
 **Historical / Deprecated Stack (DO NOT USE):**
@@ -57,8 +57,8 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 
 - **Language:** English-only knowledge base and assistant dialogue.
 - **Session Lifecycle (v2.1):**
-  - **Inactivity timeout:** **5 minutes** while in `WAITING_FOR_INPUT` -> transitions to `ABANDONED` (do **not** send inactivity reminder messages).
-  - **Recovery window:** **15 minutes** after entering `ABANDONED` (replaces older 30-min rule from v2.0). Returning within 15 min restores context (`SESSION_RESUMED`); returning after 15 min starts a new session.
+  - **Inactivity timeout:** **10 minutes** (configurable via `.env`) while in `WAITING_FOR_INPUT` -> transitions to `ABANDONED` (do **not** send inactivity reminder messages).
+  - **Recovery window:** **30 minutes** (configurable via `.env`) after entering `ABANDONED`. Returning within 30 min restores context (`SESSION_RESUMED`); returning after 30 min starts a new session.
   - **No mandatory login:** Track anonymous visitors via controlled `session_id` / visitor identifier.
 - **14 States:**
   `INITIALIZED`, `WAITING_FOR_INPUT`, `PROCESSING`, `RETRIEVING_CONTEXT`, `RESPONDING`, `QUALIFYING`, `FALLBACK`, `RECOMMENDING`, `OFFERING_MAGNET`, `CAPTURING_EMAIL`, `DELIVERING_RESOURCE`, `ABANDONED`, `COMPLETED`, `ERROR`.
@@ -106,39 +106,27 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 
 ---
 
-## 6. Current State & Files Created (Stage 1 Complete)
+## 6. Current State & Files Created (Stages 1–5 Complete)
 
-**Files in `D:\rag-assistant`:**
-- `.gitignore` — ignores `.venv/`, `.env`, `qdrant_data/`, `.hf_cache/`, `data/`, `logs/`, `*.db`, etc.
-- `.env.example` & `.env` — configuration template and local config (includes `HF_HOME=./.hf_cache`).
-- `requirements.txt` — Stage 1 dependencies (`fastapi==0.115.6`, `uvicorn[standard]==0.34.0`, `pydantic==2.10.4`, `pydantic-settings==2.7.1`, `python-dotenv==1.0.1`, `httpx==0.28.1`, `pytest==8.3.4`).
-- `app/config.py` — `Settings` (`pydantic-settings`) and `get_settings()`.
-- `app/api/routes.py` — `APIRouter` with `GET /health`.
-- `app/main.py` — `create_app()` and `app`.
-- `tests/test_health.py` — `test_health_returns_ok()` passing (`pytest -v` -> `1 passed`).
-- `knowledge/README.md` — Markdown + YAML frontmatter guide for Stage 2 source documents.
-- `knowledge/raw/.gitkeep`, `knowledge/prepared/.gitkeep`.
-- `README.md` — Quick start commands.
+**Completed Stages:**
+- **Stage 1 — FastAPI Skeleton:** `app/config.py`, `app/main.py`, `app/api/routes.py` (`GET /health`), `tests/test_health.py`.
+- **Stage 2 — Knowledge Base & Ingestion:** `app/rag/ingest.py`, `knowledge/raw/*.md` -> `knowledge/prepared/chunks.jsonl`, `tests/test_ingest.py`.
+- **Stage 3 — Embeddings & Qdrant:** `app/rag/embeddings.py` (`BAAI/bge-small-en-v1.5`, cached in `./.hf_cache`), `app/rag/vectorstore.py` (local Qdrant `./qdrant_data`), `tests/test_vectorstore.py`.
+- **Stage 4 — Retrieval Evaluation & Threshold Calibration:** `app/rag/retriever.py` (`SUFFICIENT`, `LOW_RELEVANCE`, `NO_CONTEXT`, `TECHNICAL_ERROR`), `app/rag/evaluate.py`, `eval/retrieval_eval_set.json`, `eval/calibration_report.json` (`RETRIEVAL_TOP_K=5`, `SIMILARITY_THRESHOLD=0.74`), `tests/test_retriever.py`.
+- **Stage 5 — RAG API & Gemini Guardrails:** `app/rag/prompts.py`, `app/rag/generator.py`, `app/rag/catalog.py`, `resources/lead_magnets/pain_to_solution_guide.md`, `app/api/schemas.py`, `POST /chat` in `app/api/routes.py`, `tests/test_generator.py`, `tests/test_chat_api.py`.
 
 **Verified Checks:**
-- `D:\rag-assistant\.venv\Scripts\python.exe -m pytest -v` -> `1 passed`.
-- `uvicorn app.main:app --host 127.0.0.1 --port 8000` -> `GET /health` returned `200 OK` with `{"status":"ok","app":"Dataforest RAG Assistant","env":"local"}`.
-- `git init -b main` initialized in `D:\rag-assistant` (no commits yet; `user.name` and `user.email` still need to be configured).
+- `D:\rag-assistant\.venv\Scripts\python.exe -m pytest -v` -> `33 passed`.
 
 ---
 
 ## 7. Roadmap & Immediate Next Steps
 
-**Immediate Next Step (Finish Git Setup):**
-1. Ask the user for Git `user.name` and `user.email`, set `git config`, make the first commit, and help push to `https://github.com/thegrygorov-web`.
+**Immediate Next Step:**
+- **Stage 6 — Sessions & State Machine:** Implement v2.1 14-state machine in Python/FastAPI, SQLite persistence (`./data/rag_assistant.db` behind repository classes), configurable 10-min inactivity timeout & 30-min recovery window, verbatim message storage, and `session_id`/`state` in `POST /chat`.
 
 **Upcoming Stages (follow sequentially):**
-- **Stage 2 — Knowledge Base & Ingestion:** Collect/create English `.md` files in `knowledge/raw/`, build `app/rag/ingest.py` (clean text, preserve headers/lists, chunk with metadata), output inspectable chunks to `knowledge/prepared/`.
-- **Stage 3 — Embeddings & Qdrant:** Set up `BAAI/bge-small-en-v1.5` (cached in `./.hf_cache`) and local Qdrant (`./qdrant_data`), define payload schema and idempotent re-indexing, verify top-K vector search.
-- **Stage 4 — Retrieval Evaluation:** Test queries, calibrate `top_k` and `similarity_threshold`, verify `NO_CONTEXT` vs `LOW_RELEVANCE`.
-- **Stage 5 — RAG API & Gemini Guardrails:** Define Data Model & API Contracts, integrate Gemini API (once user provides `GEMINI_API_KEY`), grounded prompts, fallback catalog (services/cases/articles).
-- **Stage 6 — Sessions & State Machine:** Implement v2.1 14-state machine, 5-min inactivity timeout, 15-min recovery window, verbatim message storage.
-- **Stage 7 — Web Widget:** HTML/CSS/JS floating chat widget on a standalone test HTML page.
+- **Stage 7 — Web Widget:** Thin HTML/CSS/JS floating chat widget on a standalone test HTML page (UI + `session_id` + API calls only; no duplicated state/business logic in JS).
 - **Stage 8 — Lead Magnet & Email Delivery:** Consent flow, email validation, separate contact storage, email sender + mock mode.
 - **Stage 9 — Analytics & Tracing:** Full event logging + trace inspection (local / Langfuse).
 - **Stage 10 — E2E Evaluation:** 25-question test set (5 categories × 5) + session/error/delivery scenarios.
