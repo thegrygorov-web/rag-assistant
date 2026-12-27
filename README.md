@@ -9,6 +9,8 @@ Step-by-step implementation of the Dataforest.ai website RAG assistant.
 - **Stage 3 — Embeddings & Qdrant:** Local `BAAI/bge-small-en-v1.5` embeddings (cached in `./.hf_cache`) and local Qdrant storage (`./qdrant_data`) with idempotent indexing (`app/rag/embeddings.py`, `app/rag/vectorstore.py`).
 - **Stage 4 — Retrieval Evaluation & Threshold Calibration:** Explicit retrieval status separation (`SUFFICIENT`, `LOW_RELEVANCE`, `NO_CONTEXT`, `TECHNICAL_ERROR`) in `app/rag/retriever.py`, 30-query evaluation set (`eval/retrieval_eval_set.json`), and threshold calibration (`app/rag/evaluate.py`, calibrated `RETRIEVAL_TOP_K=5`, `SIMILARITY_THRESHOLD=0.74`).
 - **Stage 5 — RAG API & Gemini Guardrails:** Grounded generation with Google Gemini (`app/rag/prompts.py`, `app/rag/generator.py`), verified fallback catalog and Lead Magnet offer (`app/rag/catalog.py`, `resources/lead_magnets/pain_to_solution_guide.md`), and `POST /chat` endpoint (`app/api/schemas.py`, `app/api/routes.py`).
+- **Stage 6 — Sessions & State Machine:** Explicit 14-state machine (`app/sessions/state_machine.py`), SQLite persistence behind repositories (`app/sessions/repository.py`), 10-minute inactivity timeout & 30-minute recovery window (`app/sessions/service.py`), plus `session_id`/`state` in `POST /chat` and `GET /sessions/{session_id}` / `POST /sessions/{session_id}/close`.
+- **Stage 7 — Web Widget:** Thin HTML/CSS/JS floating chat widget (`app/static/index.html`, `app/static/widget.css`, `app/static/widget.js`) served by FastAPI at `/` and `/static/*` with CORS enabled (`app/main.py`). Stores only `visitor_id` and `session_id` in `localStorage` and delegates all RAG & session logic to the backend.
 
 ## Quick Start
 

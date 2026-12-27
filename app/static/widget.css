@@ -1,0 +1,280 @@
+/* Стилі плаваючого чат-віджета Dataforest.ai (Stage 7) */
+
+:root {
+  --df-primary: #10b981;
+  --df-primary-dark: #059669;
+  --df-bg: #ffffff;
+  --df-surface: #f8fafc;
+  --df-border: #e2e8f0;
+  --df-text: #0f172a;
+  --df-muted: #64748b;
+  --df-header-bg: #0f172a;
+  --df-header-text: #f8fafc;
+  --df-shadow: 0 18px 45px rgba(15, 23, 42, 0.25);
+  --df-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.df-widget-root {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  font-family: var(--df-font);
+  color: var(--df-text);
+}
+
+/* Кругла кнопка відкриття чату в правому нижньому куті */
+.df-launcher {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: var(--df-primary);
+  color: #ffffff;
+  box-shadow: var(--df-shadow);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.df-launcher:hover {
+  background: var(--df-primary-dark);
+  transform: translateY(-2px);
+}
+
+.df-launcher[hidden] {
+  display: none;
+}
+
+/* Основне вікно чату */
+.df-panel {
+  width: 390px;
+  max-width: calc(100vw - 24px);
+  height: 560px;
+  max-height: calc(100vh - 40px);
+  background: var(--df-bg);
+  border: 1px solid var(--df-border);
+  border-radius: 16px;
+  box-shadow: var(--df-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.df-panel[hidden] {
+  display: none;
+}
+
+/* Верхня панель із назвою та кнопками керування */
+.df-header {
+  background: var(--df-header-bg);
+  color: var(--df-header-text);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.df-header-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.df-header-subtitle {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 2px 0 0;
+}
+
+.df-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.df-icon-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.df-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Банер статусу (наприклад, відновлення сесії або зміна теми) */
+.df-banner {
+  background: #ecfdf5;
+  color: #065f46;
+  border-bottom: 1px solid #a7f3d0;
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
+.df-banner[hidden] {
+  display: none;
+}
+
+/* Стрічка повідомлень */
+.df-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--df-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.df-msg {
+  max-width: 86%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.df-msg--user {
+  align-self: flex-end;
+}
+
+.df-msg--assistant {
+  align-self: flex-start;
+}
+
+.df-bubble {
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.df-msg--user .df-bubble {
+  background: var(--df-primary);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.df-msg--assistant .df-bubble {
+  background: #ffffff;
+  color: var(--df-text);
+  border: 1px solid var(--df-border);
+  border-bottom-left-radius: 4px;
+}
+
+.df-bubble--error {
+  background: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #991b1b !important;
+}
+
+/* Блок перевірених джерел та рекомендацій під відповіддю */
+.df-meta-block {
+  font-size: 12px;
+  color: var(--df-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.df-meta-label {
+  font-weight: 600;
+  color: #475569;
+}
+
+.df-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.df-chip {
+  display: inline-block;
+  font-size: 12px;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  text-decoration: none;
+}
+
+.df-chip:hover {
+  background: #d1fae5;
+}
+
+/* Картка Lead Magnet (якщо бекенд повернув пропозицію корисного матеріалу) */
+.df-magnet-card {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #1e3a8a;
+}
+
+.df-magnet-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+/* Індикатор набору тексту під час очікування відповіді */
+.df-typing {
+  font-size: 12.5px;
+  color: var(--df-muted);
+  padding: 0 16px 8px;
+  background: var(--df-surface);
+}
+
+.df-typing[hidden] {
+  display: none;
+}
+
+/* Форма введення повідомлення */
+.df-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--df-border);
+  background: var(--df-bg);
+}
+
+.df-input {
+  flex: 1;
+  border: 1px solid var(--df-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+}
+
+.df-input:focus {
+  border-color: var(--df-primary);
+}
+
+.df-send-btn {
+  background: var(--df-primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.df-send-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

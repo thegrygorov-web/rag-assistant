@@ -1,0 +1,351 @@
+/**
+ * Dataforest.ai Thin Web Chat Widget (Stage 7)
+ *
+ * Архітектурний принцип:
+ *   Це виключно тонкий UI-шар. Уся бізнес-логіка (RAG-пошук, 14-станова
+ *   машина, тайм-аути 10/30 хв, guardrails, рекомендації) живе на бекенді
+ *   FastAPI. JavaScript зберігає лише `visitor_id` та `session_id`.
+ */
+
+(function () {
+  "use strict";
+
+  const STORAGE_VISITOR_KEY = "df_widget_visitor_id";
+  const STORAGE_SESSION_KEY = "df_widget_session_id";
+
+  // Дозволяємо передати базовий URL API через атрибут data-api-base на тегу <script>.
+  const currentScript = document.currentScript;
+  const API_BASE = (currentScript && currentScript.getAttribute("data-api-base")) || "";
+
+  function generateVisitorId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return "vis_" + window.crypto.randomUUID();
+    }
+    return "vis_" + Math.random().toString(36).slice(2, 12);
+  }
+
+  function getOrCreateVisitorId() {
+    let visitorId = localStorage.getItem(STORAGE_VISITOR_KEY);
+    if (!visitorId) {
+      visitorId = generateVisitorId();
+      localStorage.setItem(STORAGE_VISITOR_KEY, visitorId);
+    }
+    return visitorId;
+  }
+
+  function getSessionId() {
+    return localStorage.getItem(STORAGE_SESSION_KEY);
+  }
+
+  function setSessionId(sessionId) {
+    if (sessionId) {
+      localStorage.setItem(STORAGE_SESSION_KEY, sessionId);
+    } else {
+      localStorage.removeItem(STORAGE_SESSION_KEY);
+    }
+  }
+
+  // Створюємо DOM-дерево віджета без зовнішніх фреймворків.
+  function createWidgetUI() {
+    const root = document.createElement("div");
+    root.className = "df-widget-root";
+
+    root.innerHTML = `
+      <button type="button" class="df-launcher" aria-label="Open Dataforest Assistant" title="Chat with Dataforest.ai">
+        💬
+      </button>
+      <section class="df-panel" aria-label="Dataforest Assistant Chat" hidden>
+        <header class="df-header">
+          <div>
+            <h2 class="df-header-title">Dataforest.ai Assistant</h2>
+            <p class="df-header-subtitle">Ask about our services, cases &amp; expertise</p>
+          </div>
+          <div class="df-header-actions">
+            <button type="button" class="df-icon-btn" data-action="end" title="End current session">End chat</button>
+            <button type="button" class="df-icon-btn" data-action="minimize" aria-label="Minimize chat" title="Minimize">−</button>
+          </div>
+        </header>
+        <div class="df-banner" hidden></div>
+        <div class="df-messages" role="log" aria-live="polite"></div>
+        <div class="df-typing" hidden>Assistant is thinking...</div>
+        <form class="df-form">
+          <input
+            type="text"
+            class="df-input"
+            placeholder="Ask a question..."
+            maxlength="2000"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="df-send-btn">Send</button>
+        </form>
+      </section>
+    `;
+
+    document.body.appendChild(root);
+
+    return {
+      root,
+      launcher: root.querySelector(".df-launcher"),
+      panel: root.querySelector(".df-panel"),
+      banner: root.querySelector(".df-banner"),
+      messages: root.querySelector(".df-messages"),
+      typing: root.querySelector(".df-typing"),
+      form: root.querySelector(".df-form"),
+      input: root.querySelector(".df-input"),
+      sendBtn: root.querySelector(".df-send-btn"),
+      minimizeBtn: root.querySelector('[data-action="minimize"]'),
+      endBtn: root.querySelector('[data-action="end"]'),
+    };
+  }
+
+  function showBanner(ui, text) {
+    if (!text) {
+      ui.banner.hidden = true;
+      ui.banner.textContent = "";
+      return;
+    }
+    ui.banner.textContent = text;
+    ui.banner.hidden = false;
+  }
+
+  function appendGreetingIfEmpty(ui) {
+    if (ui.messages.children.length > 0) return;
+    appendMessage(ui, {
+      role: "assistant",
+      text: "Hi! I'm the Dataforest.ai assistant. Ask me about our data engineering, AI agents, engagement models, or case studies.",
+    });
+  }
+
+  function appendMessage(ui, opts) {
+    const wrapper = document.createElement("div");
+    wrapper.className = `df-msg df-msg--${opts.role === "user" ? "user" : "assistant"}`;
+
+    const bubble = document.createElement("div");
+    bubble.className = "df-bubble" + (opts.isError ? " df-bubble--error" : "");
+    bubble.textContent = opts.text;
+    wrapper.appendChild(bubble);
+
+    // Якщо бекенд повернув перевірені джерела, рендеримо їх як чіпси.
+    if (Array.isArray(opts.sources) && opts.sources.length > 0) {
+      wrapper.appendChild(renderReferenceBlock("Sources", opts.sources));
+    }
+
+    // Якщо бекенд повернув fallback-рекомендації (послуги, кейси, статті).
+    if (Array.isArray(opts.recommendations) && opts.recommendations.length > 0) {
+      wrapper.appendChild(renderReferenceBlock("Recommended", opts.recommendations));
+    }
+
+    // Якщо бекенд запропонував Lead Magnet (поки без email-форми — її буде додано на Stage 8).
+    if (opts.leadMagnetOffer && opts.leadMagnetOffer.title) {
+      const card = document.createElement("div");
+      card.className = "df-magnet-card";
+
+      const title = document.createElement("div");
+      title.className = "df-magnet-title";
+      title.textContent = "Suggested resource: " + opts.leadMagnetOffer.title;
+
+      const desc = document.createElement("div");
+      desc.textContent = opts.leadMagnetOffer.description || "";
+
+      card.appendChild(title);
+      card.appendChild(desc);
+      wrapper.appendChild(card);
+    }
+
+    ui.messages.appendChild(wrapper);
+    ui.messages.scrollTop = ui.messages.scrollHeight;
+  }
+
+  function renderReferenceBlock(labelText, items) {
+    const block = document.createElement("div");
+    block.className = "df-meta-block";
+
+    const label = document.createElement("span");
+    label.className = "df-meta-label";
+    label.textContent = labelText + ":";
+    block.appendChild(label);
+
+    const list = document.createElement("div");
+    list.className = "df-chip-list";
+
+    items.forEach((item) => {
+      const el = item.url ? document.createElement("a") : document.createElement("span");
+      el.className = "df-chip";
+      el.textContent = item.title;
+      if (item.url) {
+        el.href = item.url;
+        el.target = "_blank";
+        el.rel = "noopener noreferrer";
+      }
+      list.appendChild(el);
+    });
+
+    block.appendChild(list);
+    return block;
+  }
+
+  async function restoreSessionIfPresent(ui) {
+    const sessionId = getSessionId();
+    if (!sessionId) {
+      appendGreetingIfEmpty(ui);
+      return;
+    }
+
+    try {
+      const resp = await fetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}`);
+      if (!resp.ok) {
+        setSessionId(null);
+        appendGreetingIfEmpty(ui);
+        return;
+      }
+
+      const data = await resp.json();
+      if (data.state === "COMPLETED") {
+        setSessionId(null);
+        appendGreetingIfEmpty(ui);
+        return;
+      }
+
+      ui.messages.innerHTML = "";
+      if (Array.isArray(data.messages) && data.messages.length > 0) {
+        data.messages.forEach((msg) => {
+          appendMessage(ui, {
+            role: msg.role,
+            text: msg.verbatim_text,
+          });
+        });
+      } else {
+        appendGreetingIfEmpty(ui);
+      }
+    } catch (_err) {
+      appendGreetingIfEmpty(ui);
+    }
+  }
+
+  async function sendMessage(ui, text) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    appendMessage(ui, { role: "user", text: trimmed });
+    ui.input.value = "";
+    ui.input.disabled = true;
+    ui.sendBtn.disabled = true;
+    ui.typing.hidden = false;
+
+    try {
+      const resp = await fetch(`${API_BASE}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: trimmed,
+          session_id: getSessionId(),
+          visitor_id: getOrCreateVisitorId(),
+        }),
+      });
+
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      setSessionId(data.session_id);
+
+      if (data.resumed) {
+        showBanner(ui, "Welcome back! Your previous session was restored.");
+      } else if (data.topic_changed) {
+        showBanner(ui, "Switched to your new question in the same session.");
+      } else {
+        showBanner(ui, "");
+      }
+
+      appendMessage(ui, {
+        role: "assistant",
+        text: data.answer,
+        sources: data.sources,
+        recommendations: data.recommendations,
+        leadMagnetOffer: data.lead_magnet_offer,
+        isError: data.status === "TECHNICAL_ERROR",
+      });
+    } catch (_err) {
+      appendMessage(ui, {
+        role: "assistant",
+        text: "Unable to reach the assistant server right now. Please try again in a moment.",
+        isError: true,
+      });
+    } finally {
+      ui.typing.hidden = true;
+      ui.input.disabled = false;
+      ui.sendBtn.disabled = false;
+      ui.input.focus();
+    }
+  }
+
+  async function closeCurrentSession(ui) {
+    const sessionId = getSessionId();
+    if (sessionId) {
+      try {
+        await fetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/close`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: "USER_CLOSED" }),
+        });
+      } catch (_err) {
+        // Ігноруємо мережеву помилку при закритті, щоб UI все одно очистився.
+      }
+    }
+
+    setSessionId(null);
+    showBanner(ui, "");
+    ui.messages.innerHTML = "";
+    appendGreetingIfEmpty(ui);
+    ui.panel.hidden = true;
+    ui.launcher.hidden = false;
+  }
+
+  function openWidget(ui, restoredFlag) {
+    ui.launcher.hidden = true;
+    ui.panel.hidden = false;
+    if (!restoredFlag.done) {
+      restoredFlag.done = true;
+      restoreSessionIfPresent(ui);
+    }
+    ui.input.focus();
+  }
+
+  function init() {
+    const ui = createWidgetUI();
+    const restoredFlag = { done: false };
+
+    ui.launcher.addEventListener("click", () => openWidget(ui, restoredFlag));
+
+    ui.minimizeBtn.addEventListener("click", () => {
+      ui.panel.hidden = true;
+      ui.launcher.hidden = false;
+    });
+
+    ui.endBtn.addEventListener("click", () => {
+      closeCurrentSession(ui);
+    });
+
+    ui.form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage(ui, ui.input.value);
+    });
+
+    // Підтримка демо-кнопок на тестовій сторінці index.html.
+    document.querySelectorAll("[data-demo-prompt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const prompt = btn.getAttribute("data-demo-prompt") || "";
+        openWidget(ui, restoredFlag);
+        sendMessage(ui, prompt);
+      });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

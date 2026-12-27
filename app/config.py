@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 5
     similarity_threshold: float = 0.74
 
+    # Sessions & State Machine (Stage 6)
+    sqlite_db_path: str = "./data/rag_assistant.db"
+    session_inactivity_timeout_minutes: int = 10
+    session_recovery_window_minutes: int = 30
+    max_qualification_turns: int = 3
+
+    # Web Widget & CORS (Stage 7)
+    cors_origins: str = "*"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

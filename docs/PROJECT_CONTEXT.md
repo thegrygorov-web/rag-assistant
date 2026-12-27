@@ -106,7 +106,7 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 
 ---
 
-## 6. Current State & Files Created (Stages 1–5 Complete)
+## 6. Current State & Files Created (Stages 1–7 Complete)
 
 **Completed Stages:**
 - **Stage 1 — FastAPI Skeleton:** `app/config.py`, `app/main.py`, `app/api/routes.py` (`GET /health`), `tests/test_health.py`.
@@ -114,20 +114,20 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 - **Stage 3 — Embeddings & Qdrant:** `app/rag/embeddings.py` (`BAAI/bge-small-en-v1.5`, cached in `./.hf_cache`), `app/rag/vectorstore.py` (local Qdrant `./qdrant_data`), `tests/test_vectorstore.py`.
 - **Stage 4 — Retrieval Evaluation & Threshold Calibration:** `app/rag/retriever.py` (`SUFFICIENT`, `LOW_RELEVANCE`, `NO_CONTEXT`, `TECHNICAL_ERROR`), `app/rag/evaluate.py`, `eval/retrieval_eval_set.json`, `eval/calibration_report.json` (`RETRIEVAL_TOP_K=5`, `SIMILARITY_THRESHOLD=0.74`), `tests/test_retriever.py`.
 - **Stage 5 — RAG API & Gemini Guardrails:** `app/rag/prompts.py`, `app/rag/generator.py`, `app/rag/catalog.py`, `resources/lead_magnets/pain_to_solution_guide.md`, `app/api/schemas.py`, `POST /chat` in `app/api/routes.py`, `tests/test_generator.py`, `tests/test_chat_api.py`.
+- **Stage 6 — Sessions & State Machine:** `app/sessions/state_machine.py` (14-state machine + transition validation), `app/sessions/repository.py` (SQLite persistence `./data/rag_assistant.db` with verbatim message storage separate from analytics), `app/sessions/service.py` (10-min inactivity timeout, 30-min recovery window, topic-change detection, max 3 qualification turns), `GET /sessions/{session_id}` & `POST /sessions/{session_id}/close`, `tests/test_sessions.py`.
+- **Stage 7 — Web Widget:** `app/static/index.html`, `app/static/widget.css`, `app/static/widget.js` (thin floating chat UI storing only `visitor_id` & `session_id` in `localStorage`), static serving at `/` and `/static/*` + CORS in `app/main.py` & `app/config.py`, `tests/test_widget.py`.
 
 **Verified Checks:**
-- `D:\rag-assistant\.venv\Scripts\python.exe -m pytest -v` -> `33 passed`.
+- `D:\rag-assistant\.venv\Scripts\python.exe -m pytest -v` -> `41 passed`.
 
 ---
 
 ## 7. Roadmap & Immediate Next Steps
 
 **Immediate Next Step:**
-- **Stage 6 — Sessions & State Machine:** Implement v2.1 14-state machine in Python/FastAPI, SQLite persistence (`./data/rag_assistant.db` behind repository classes), configurable 10-min inactivity timeout & 30-min recovery window, verbatim message storage, and `session_id`/`state` in `POST /chat`.
+- **Stage 8 — Lead Magnet & Email Delivery:** Consent flow, email validation, separate contact storage, email sender + mock mode.
 
 **Upcoming Stages (follow sequentially):**
-- **Stage 7 — Web Widget:** Thin HTML/CSS/JS floating chat widget on a standalone test HTML page (UI + `session_id` + API calls only; no duplicated state/business logic in JS).
-- **Stage 8 — Lead Magnet & Email Delivery:** Consent flow, email validation, separate contact storage, email sender + mock mode.
 - **Stage 9 — Analytics & Tracing:** Full event logging + trace inspection (local / Langfuse).
 - **Stage 10 — E2E Evaluation:** 25-question test set (5 categories × 5) + session/error/delivery scenarios.
 - **Stage 11 — Demo / Deployment prep:** Packaging and safe demo setup.
