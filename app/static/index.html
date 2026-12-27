@@ -4,18 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dataforest.ai — RAG Assistant</title>
-  <link rel="stylesheet" href="/static/widget.css?v=3" />
+  <link rel="stylesheet" href="/static/widget.css?v=4" />
   <style>
-    /* Чистий фон тестової сторінки; якщо покласти app/static/dataforest-bg.png,
-       він автоматично стане статичним макетом головної сторінки Dataforest.ai */
+    /* Статичний макет головної сторінки Dataforest.ai для локального тестування віджета */
     html, body {
       margin: 0;
       padding: 0;
       min-height: 100vh;
-      background-color: #0b1320;
+      background-color: #0e0a2e;
       background-image:
-        url("/static/dataforest-bg.png"),
-        linear-gradient(135deg, #0b1320 0%, #111f33 100%);
+        url("/static/dataforest-bg.jpg"),
+        linear-gradient(135deg, #0e0a2e 0%, #241046 100%);
       background-size: cover, cover;
       background-position: top center, center;
       background-repeat: no-repeat, no-repeat;
@@ -23,7 +22,7 @@
   </style>
 </head>
 <body>
-  <!-- Лише плаваюча кнопка та вікно чат-віджета в правому нижньому куті -->
-  <script src="/static/widget.js?v=3" data-api-base=""></script>
+  <!-- Плаваюча кнопка та вікно чат-віджета в правому нижньому куті -->
+  <script src="/static/widget.js?v=4" data-api-base=""></script>
 </body>
 </html>

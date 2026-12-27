@@ -51,14 +51,18 @@
     root.className = "df-widget-root";
 
     root.innerHTML = `
-      <button type="button" class="df-launcher" aria-label="Open Dataforest Assistant" title="Chat with Dataforest.ai">
-        💬
+      <button type="button" class="df-launcher" aria-label="Ask DATAFOREST" title="Ask DATAFOREST">
+        <img src="/static/bot-avatar.png" alt="DATAFOREST Bot" class="df-launcher-avatar" />
+        <span class="df-launcher-label">Ask DATAFOREST</span>
       </button>
       <section class="df-panel" aria-label="Dataforest Assistant Chat" hidden>
         <header class="df-header">
-          <div>
-            <h2 class="df-header-title">Dataforest.ai Assistant</h2>
-            <p class="df-header-subtitle">Ask about our services, cases &amp; expertise</p>
+          <div class="df-header-brand">
+            <img src="/static/bot-avatar.png" alt="DATAFOREST Bot" class="df-header-avatar" />
+            <div>
+              <h2 class="df-header-title">DATAFOREST Assistant</h2>
+              <p class="df-header-subtitle">Data Foundation &amp; AI Agents</p>
+            </div>
           </div>
           <div class="df-header-actions">
             <button type="button" class="df-icon-btn" data-action="end" title="End current session">End chat</button>

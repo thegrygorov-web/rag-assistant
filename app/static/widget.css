@@ -1,16 +1,17 @@
 /* Стилі плаваючого чат-віджета Dataforest.ai (Stage 7) */
 
 :root {
-  --df-primary: #10b981;
-  --df-primary-dark: #059669;
+  --df-primary: #6366f1;
+  --df-primary-dark: #4f46e5;
+  --df-gradient: linear-gradient(135deg, #4e8eff 0%, #a855f7 52%, #ec4899 100%);
   --df-bg: #ffffff;
-  --df-surface: #f8fafc;
+  --df-surface: #f5f6fb;
   --df-border: #e2e8f0;
   --df-text: #0f172a;
   --df-muted: #64748b;
-  --df-header-bg: #0f172a;
+  --df-header-bg: #0e0a2e;
   --df-header-text: #f8fafc;
-  --df-shadow: 0 18px 45px rgba(15, 23, 42, 0.25);
+  --df-shadow: 0 22px 55px rgba(14, 10, 46, 0.38);
   --df-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -23,41 +24,71 @@
   color: var(--df-text);
 }
 
-/* Кругла кнопка відкриття чату в правому нижньому куті */
+/* Брендова пігулка запуску чату з аватаром бота та м'яким світінням */
 .df-launcher {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: none;
-  background: var(--df-primary);
+  height: 56px;
+  padding: 6px 18px 6px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--df-gradient);
   color: #ffffff;
-  box-shadow: var(--df-shadow);
+  box-shadow:
+    0 12px 32px rgba(168, 85, 247, 0.45),
+    0 0 24px rgba(78, 142, 255, 0.32);
   cursor: pointer;
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 26px;
-  transition: transform 0.15s ease, background 0.15s ease;
+  gap: 10px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  animation: df-pulse-glow 3.2s infinite ease-in-out;
+}
+
+@keyframes df-pulse-glow {
+  0%, 100% {
+    box-shadow:
+      0 12px 32px rgba(168, 85, 247, 0.42),
+      0 0 20px rgba(78, 142, 255, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 14px 38px rgba(236, 72, 153, 0.55),
+      0 0 30px rgba(78, 142, 255, 0.48);
+  }
 }
 
 .df-launcher:hover {
-  background: var(--df-primary-dark);
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.02);
+}
+
+.df-launcher-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: #0e0a2e;
+}
+
+.df-launcher-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 .df-launcher[hidden] {
   display: none;
 }
 
-/* Основне вікно чату */
+/* Основне вікно чату (світла контрастна картка з темно-індиговою шапкою) */
 .df-panel {
-  width: 390px;
+  width: 400px;
   max-width: calc(100vw - 24px);
-  height: 560px;
+  height: 575px;
   max-height: calc(100vh - 40px);
   background: var(--df-bg);
-  border: 1px solid var(--df-border);
-  border-radius: 16px;
+  border: 1px solid rgba(168, 85, 247, 0.28);
+  border-radius: 18px;
   box-shadow: var(--df-shadow);
   display: flex;
   flex-direction: column;
@@ -68,7 +99,7 @@
   display: none;
 }
 
-/* Верхня панель із назвою та кнопками керування */
+/* Верхня панель із фірмовою градієнтною смужкою */
 .df-header {
   background: var(--df-header-bg);
   color: var(--df-header-text);
@@ -77,6 +108,31 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  position: relative;
+}
+
+.df-header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--df-gradient);
+}
+
+.df-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.df-header-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid rgba(168, 85, 247, 0.7);
 }
 
 .df-header-title {
@@ -113,9 +169,9 @@
 
 /* Банер статусу (наприклад, відновлення сесії або зміна теми) */
 .df-banner {
-  background: #ecfdf5;
-  color: #065f46;
-  border-bottom: 1px solid #a7f3d0;
+  background: #eef2ff;
+  color: #3730a3;
+  border-bottom: 1px solid #c7d2fe;
   padding: 8px 14px;
   font-size: 12px;
 }
@@ -180,7 +236,7 @@
 }
 
 .df-bubble a {
-  color: #047857;
+  color: #4f46e5;
   text-decoration: underline;
 }
 
@@ -194,8 +250,8 @@
 
 .df-quick-btn {
   background: #ffffff;
-  border: 1px solid #a7f3d0;
-  color: #047857;
+  border: 1px solid #c7d2fe;
+  color: #4338ca;
   border-radius: 999px;
   padding: 6px 12px;
   font-size: 12.5px;
@@ -205,12 +261,12 @@
 }
 
 .df-quick-btn:hover {
-  background: #ecfdf5;
+  background: #eef2ff;
   border-color: var(--df-primary);
 }
 
 .df-msg--user .df-bubble {
-  background: var(--df-primary);
+  background: var(--df-gradient);
   color: #ffffff;
   border-bottom-right-radius: 4px;
 }
@@ -251,16 +307,16 @@
 .df-chip {
   display: inline-block;
   font-size: 12px;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  color: #4338ca;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
   border-radius: 999px;
   padding: 3px 10px;
   text-decoration: none;
 }
 
 .df-chip:hover {
-  background: #d1fae5;
+  background: #e0e7ff;
 }
 
 /* Картка Lead Magnet (якщо бекенд повернув пропозицію корисного матеріалу) */
@@ -374,7 +430,7 @@
 }
 
 .df-send-btn {
-  background: var(--df-primary);
+  background: var(--df-gradient);
   color: #ffffff;
   border: none;
   border-radius: 10px;
