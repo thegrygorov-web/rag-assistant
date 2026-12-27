@@ -250,7 +250,14 @@
     }
 
     ui.messages.appendChild(wrapper);
-    ui.messages.scrollTop = ui.messages.scrollHeight;
+    if (!opts.skipScroll) {
+      if (opts.role === "assistant") {
+        // Показуємо початок відповіді асистента, а не прокручуємо в самий кінець.
+        ui.messages.scrollTop = Math.max(0, wrapper.offsetTop - 12);
+      } else {
+        ui.messages.scrollTop = ui.messages.scrollHeight;
+      }
+    }
   }
 
   function renderLeadMagnetCard(ui, offer) {
@@ -424,8 +431,10 @@
           appendMessage(ui, {
             role: msg.role,
             text: msg.verbatim_text,
+            skipScroll: true,
           });
         });
+        ui.messages.scrollTop = ui.messages.scrollHeight;
       } else {
         appendGreetingIfEmpty(ui);
       }

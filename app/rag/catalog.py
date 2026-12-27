@@ -24,6 +24,10 @@ CONTENT_TYPE_PRIORITY: dict[str, int] = {
     "documentation": 4,
 }
 
+# Верхній шар: основні послуги та рішення; нижній шар: підкріплюючі кейси та статті.
+PRIMARY_CONTENT_TYPES: frozenset[str] = frozenset({"service_page", "solution_page"})
+SUPPORTING_CONTENT_TYPES: frozenset[str] = frozenset({"case_study", "article"})
+
 # Невеликий список поширених службових слів англійською, які не допомагають у підборі теми.
 _STOPWORDS: frozenset[str] = frozenset(
     {
@@ -155,12 +159,12 @@ class FallbackCatalog:
         *,
         max_items: int = 3,
         exclude_source_ids: set[str] | None = None,
+        allowed_content_types: set[str] | frozenset[str] | None = None,
     ) -> list[CatalogEntry]:
         """Підбирає до `max_items` релевантних послуг, кейсів або статей за запитом користувача.
 
         Якщо жодне ключове слово не збіглося (наприклад, питання зовсім не по темі),
-        повертає порожній список — у такому разі бот не нав'язує нерелевантний сервіс,
-        а чесно пояснює спеціалізацію DATAFOREST і пропонує Lead Magnet.
+        повертає порожній список.
         """
         query_tokens = _tokenize(query)
         if not query_tokens or not self.entries:
@@ -171,6 +175,8 @@ class FallbackCatalog:
 
         for entry in self.entries:
             if entry.source_id in excluded:
+                continue
+            if allowed_content_types is not None and entry.content_type not in allowed_content_types:
                 continue
             entry_tokens = self._entry_tokens.get(entry.source_id, set())
             overlap = len(query_tokens & entry_tokens)
@@ -211,3 +217,35 @@ class FallbackCatalog:
             key=lambda e: (CONTENT_TYPE_PRIORITY.get(e.content_type, 99), e.title.lower())
         )
         return chosen
+
+    def recommend_layered(
+        self,
+        query: str,
+        *,
+        max_primary: int = 3,
+        max_supporting: int = 3,
+        exclude_source_ids: set[str] | None = None,
+    ) -> tuple[list[CatalogEntry], list[CatalogEntry]]:
+        """Розділяє рекомендації на два шари:
+        1) Верхній шар: сервіси/рішення (`service_page`, `solution_page`).
+        2) Нижній шар: підкріплюючі кейси та статті (`case_study`, `article`).
+
+        Якщо релевантних сервісів/рішень немає, але є кейси/статті — піднімаємо їх у верхній шар.
+        """
+        primary = self.recommend(
+            query,
+            max_items=max_primary,
+            exclude_source_ids=exclude_source_ids,
+            allowed_content_types=PRIMARY_CONTENT_TYPES,
+        )
+        primary_ids = (exclude_source_ids or set()) | {e.source_id for e in primary}
+        supporting = self.recommend(
+            query,
+            max_items=max_supporting,
+            exclude_source_ids=primary_ids,
+            allowed_content_types=SUPPORTING_CONTENT_TYPES,
+        )
+
+        if not primary and supporting:
+            return supporting, []
+        return primary, supporting

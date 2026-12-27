@@ -56,7 +56,15 @@ def _stub_catalog() -> FallbackCatalog:
                 service_category="generative_ai",
                 url="https://dataforest.ai/services/generative-ai",
                 tags=("ai", "agents", "rag"),
-            )
+            ),
+            CatalogEntry(
+                source_id="case-ai",
+                title="AI Agent Automation Case Study",
+                content_type="case_study",
+                service_category="generative_ai",
+                url="https://dataforest.ai/cases/ai-agent-automation",
+                tags=("ai", "agents"),
+            ),
         ]
     )
 
@@ -117,8 +125,9 @@ def test_post_chat_returns_fallback_and_lead_magnet_on_no_context() -> None:
     body = resp.json()
     assert body["status"] == "NO_CONTEXT"
     assert body["grounded"] is False
+    assert "[**Generative AI Development Services**](https://dataforest.ai/services/generative-ai)" in body["answer"]
     assert len(body["recommendations"]) == 1
-    assert body["recommendations"][0]["title"] == "Generative AI Development Services"
+    assert body["recommendations"][0]["title"] == "AI Agent Automation Case Study"
     assert body["lead_magnet_offer"] is not None
     assert body["lead_magnet_offer"]["title"] == "DATAFOREST Need-to-Solution Phrasebook"
 

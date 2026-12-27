@@ -20,6 +20,7 @@ from langchain_qdrant import QdrantVectorStore  # Клієнт векторно�
 from app.config import Settings, get_settings  # Налаштування програми з .env
 from app.rag.catalog import (  # Каталог перевірених сторінок DATAFOREST та Lead Magnet
     CONTENT_TYPE_PRIORITY,
+    SUPPORTING_CONTENT_TYPES,
     CatalogEntry,
     FallbackCatalog,
 )
@@ -137,23 +138,24 @@ def _build_fallback_reply(
     2. Пропонує релевантні перевірені послуги / рішення / кейси / статті з каталогу.
     3. Пропонує Lead Magnet (DATAFOREST Need-to-Solution Phrasebook), але НЕ вимагає email одразу.
     """
-    recommended_entries = catalog.recommend(query, max_items=3)
-    recommendations = _catalog_to_citations(recommended_entries)
+    primary_entries, supporting_entries = catalog.recommend_layered(
+        query, max_primary=3, max_supporting=3
+    )
+    recommendations = _catalog_to_citations(supporting_entries)
     lead_magnet = catalog.lead_magnet
 
     lines: list[str] = []
-    if recommendations:
-        lines.append(
-            "I don't have exact details on that specific question, so let me point you "
-            "to the most relevant DATAFOREST resources—or tell me a bit more about your goal:"
-        )
-        for item in recommendations:
-            lines.append(f"- **{item.title}**")
+    if primary_entries:
+        lines.append("Relevant DATAFOREST solutions:")
+        for item in primary_entries:
+            if item.url:
+                lines.append(f"- [**{item.title}**]({item.url})")
+            else:
+                lines.append(f"- **{item.title}**")
     else:
         lines.append(
-            "I couldn't find verified details on that specific question. "
-            "I can help with DATAFOREST's data engineering, AI agents, generative AI, "
-            "data science, custom software development, and cloud/DevOps services."
+            "We will certainly discuss this when you "
+            "[book a consultation](https://calendly.com/dataforestai/letstalk)."
         )
 
     lines.append("")
@@ -244,10 +246,20 @@ def generate_rag_reply(
             error_message=str(exc),
         )
 
+    sources = _deduplicate_sources(retrieval.hits)
+    source_ids = {src.source_id for src in sources}
+    supporting_entries = resolved_catalog.recommend(
+        query,
+        max_items=3,
+        exclude_source_ids=source_ids,
+        allowed_content_types=SUPPORTING_CONTENT_TYPES,
+    )
+
     return GenerationOutcome(
         answer=answer_text,
         status=RetrievalStatus.SUFFICIENT,
         grounded=True,
         model=cfg.gemini_model,
-        sources=_deduplicate_sources(retrieval.hits),
+        sources=sources,
+        recommendations=_catalog_to_citations(supporting_entries),
     )
