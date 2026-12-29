@@ -645,6 +645,38 @@ class SessionService:
             self._transition(
                 session, SessionState.RESPONDING, now=now, history=transitions
             )
+            # М'яка воронка (Stage 8.5): на 3-му (або пізнішому) запитанні пропонуємо Lead Magnet,
+            # якщо його ще не пропонували й не доставляли, але не блокуємо подальший діалог.
+            user_turns = sum(
+                1
+                for msg in self.messages.list_by_session(session.session_id)
+                if msg.role == "user"
+            )
+            if (
+                user_turns >= self.settings.soft_funnel_turn
+                and not session.lead_magnet_offered
+                and not already_delivered
+            ):
+                resolved_catalog = catalog or FallbackCatalog.from_chunks_file()
+                outcome.lead_magnet_offered = True
+                outcome.lead_magnet_title = resolved_catalog.lead_magnet.title
+                outcome.lead_magnet_description = resolved_catalog.lead_magnet.description
+                if resolved_catalog.lead_magnet.title not in outcome.answer:
+                    outcome.answer = (
+                        outcome.answer.rstrip()
+                        + "\n\nIf you'd like a quick overview of how common business and data challenges map to "
+                        f"our capabilities, I can also share our **{resolved_catalog.lead_magnet.title}**!"
+                    )
+                session.lead_magnet_offered = True
+            self._transition(
+                session, SessionState.WAITING_FOR_INPUT, now=now, history=transitions
+            )
+        elif outcome.status == RetrievalStatus.OFF_TOPIC:
+            # Бот-радар (Stage 8.5): не витрачаємо крок кваліфікації і не пропонуємо магніт,
+            # просто м'яко повертаємо користувача до робочих тем.
+            self._transition(
+                session, SessionState.FALLBACK, now=now, history=transitions
+            )
             self._transition(
                 session, SessionState.WAITING_FOR_INPUT, now=now, history=transitions
             )

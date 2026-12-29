@@ -8,33 +8,33 @@
     "overlap_chars": 180
   },
   "summary": {
-    "total_documents": 37,
-    "total_chunks": 574,
+    "total_documents": 40,
+    "total_chunks": 563,
     "documents_by_content_type": {
       "article": 12,
-      "case_study": 8,
-      "documentation": 1,
+      "case_study": 7,
+      "documentation": 5,
       "service_page": 8,
       "solution_page": 8
     },
     "chunks_by_content_type": {
       "article": 297,
-      "case_study": 47,
-      "documentation": 8,
+      "case_study": 41,
+      "documentation": 27,
       "service_page": 106,
-      "solution_page": 116
+      "solution_page": 92
     },
-    "documents_with_url": 37,
+    "documents_with_url": 40,
     "documents_missing_url": 0,
     "char_stats": {
       "min": 189,
-      "median": 934,
-      "p95": 1500,
+      "median": 966,
+      "p95": 1531,
       "max": 1600
     },
     "est_token_stats": {
       "min": 100,
-      "median": 277,
+      "median": 284,
       "p95": 428,
       "max": 452
     },
@@ -65,14 +65,14 @@
       "max_est_tokens": 309
     },
     {
-      "source_id": "solution_page_agentic_ai_for_financial_advisory",
-      "source_file": "Agentic AI for Financial Advisory_Solution.md",
+      "source_id": "solution_page_ai_agents_overview",
+      "source_file": "AI Agents Overview_Solution.md",
       "content_type": "solution_page",
       "has_url": true,
-      "body_chars": 8303,
-      "chunk_count": 9,
-      "max_chunk_chars": 1429,
-      "max_est_tokens": 385
+      "body_chars": 7424,
+      "chunk_count": 5,
+      "max_chunk_chars": 1585,
+      "max_est_tokens": 418
     },
     {
       "source_id": "case_study_ai_platform_revolutionizing_healthcare_insights",
@@ -83,16 +83,6 @@
       "chunk_count": 7,
       "max_chunk_chars": 1205,
       "max_est_tokens": 336
-    },
-    {
-      "source_id": "case_study_ai_web_platform_for_data_driven_e_commerce_decisions",
-      "source_file": "AI Web Platform for Data-Driven E-commerce Decisions_case.md",
-      "content_type": "case_study",
-      "has_url": true,
-      "body_chars": 5559,
-      "chunk_count": 6,
-      "max_chunk_chars": 1166,
-      "max_est_tokens": 330
     },
     {
       "source_id": "article_7_signs_your_data_platform_is_analytics_ready_but_not_ai_ready",
@@ -235,6 +225,16 @@
       "max_est_tokens": 430
     },
     {
+      "source_id": "documentation_company_overview_offices_contacts",
+      "source_file": "Company Overview, Offices & Contacts.md",
+      "content_type": "documentation",
+      "has_url": true,
+      "body_chars": 4164,
+      "chunk_count": 4,
+      "max_chunk_chars": 1351,
+      "max_est_tokens": 370
+    },
+    {
       "source_id": "case_study_custom_sensor_monitoring_system_for_pharmaceutical_transportation",
       "source_file": "Custom Sensor Monitoring System for Pharmaceutical Transportation_case.md",
       "content_type": "case_study",
@@ -263,16 +263,6 @@
       "chunk_count": 16,
       "max_chunk_chars": 1490,
       "max_est_tokens": 398
-    },
-    {
-      "source_id": "solution_page_data_management_analytics_for_financial_advisory",
-      "source_file": "Data Management & Analytics for Financial Advisory_Solution.md",
-      "content_type": "solution_page",
-      "has_url": true,
-      "body_chars": 9652,
-      "chunk_count": 12,
-      "max_chunk_chars": 1529,
-      "max_est_tokens": 433
     },
     {
       "source_id": "service_page_data_science",
@@ -315,6 +305,16 @@
       "max_est_tokens": 444
     },
     {
+      "source_id": "documentation_faq_pricing_discovery_engagement",
+      "source_file": "FAQ - Pricing, Discovery & Engagement Process.md",
+      "content_type": "documentation",
+      "has_url": true,
+      "body_chars": 6682,
+      "chunk_count": 5,
+      "max_chunk_chars": 1583,
+      "max_est_tokens": 428
+    },
+    {
       "source_id": "case_study_large_scale_google_search_intelligence_across_the_u_s_and_europe",
       "source_file": "Large-Scale Google Search Intelligence Across the U.S. and Europe_case.md",
       "content_type": "case_study",
@@ -323,6 +323,16 @@
       "chunk_count": 5,
       "max_chunk_chars": 1572,
       "max_est_tokens": 443
+    },
+    {
+      "source_id": "solution_page_logistics_supply_chain_data_platforms",
+      "source_file": "Logistics & Supply Chain Data Platforms_Solution.md",
+      "content_type": "solution_page",
+      "has_url": true,
+      "body_chars": 5882,
+      "chunk_count": 5,
+      "max_chunk_chars": 1586,
+      "max_est_tokens": 422
     },
     {
       "source_id": "case_study_ottawa_healthcare_network_gains_operational_visibility_with_careops_ai_os",
@@ -335,16 +345,6 @@
       "max_est_tokens": 446
     },
     {
-      "source_id": "solution_page_portal_development_for_e_commerce",
-      "source_file": "Portal Development for E-commerce_Solution.md",
-      "content_type": "solution_page",
-      "has_url": true,
-      "body_chars": 13892,
-      "chunk_count": 17,
-      "max_chunk_chars": 1200,
-      "max_est_tokens": 345
-    },
-    {
       "source_id": "case_study_real_time_ai_voice_agent_for_cold_calling",
       "source_file": "Real-Time AI Voice Agent for Cold Calling_case.md",
       "content_type": "case_study",
@@ -353,6 +353,26 @@
       "chunk_count": 4,
       "max_chunk_chars": 1002,
       "max_est_tokens": 283
+    },
+    {
+      "source_id": "solution_page_recruiting_legal_audit_automation",
+      "source_file": "Recruiting, Legal & Audit Automation_Solution.md",
+      "content_type": "solution_page",
+      "has_url": true,
+      "body_chars": 5725,
+      "chunk_count": 4,
+      "max_chunk_chars": 1539,
+      "max_est_tokens": 418
+    },
+    {
+      "source_id": "documentation_security_compliance_nda",
+      "source_file": "Security, Compliance (GDPR, HIPAA) & NDA.md",
+      "content_type": "documentation",
+      "has_url": true,
+      "body_chars": 5772,
+      "chunk_count": 5,
+      "max_chunk_chars": 1531,
+      "max_est_tokens": 422
     },
     {
       "source_id": "service_page_data_scraping",
@@ -383,6 +403,16 @@
       "chunk_count": 5,
       "max_chunk_chars": 1579,
       "max_est_tokens": 433
+    },
+    {
+      "source_id": "documentation_technology_stack_cloud_partnerships",
+      "source_file": "Technology Stack & Cloud Partnerships.md",
+      "content_type": "documentation",
+      "has_url": true,
+      "body_chars": 5907,
+      "chunk_count": 5,
+      "max_chunk_chars": 1293,
+      "max_est_tokens": 358
     },
     {
       "source_id": "case_study_us_manufacturer_unifies_enterprise_data_cuts_manual_work_80_90",

@@ -124,15 +124,23 @@
   }
 
   function formatInlineMarkdown(escapedLine) {
-    // Посилання формату [назва](https://...)
+    // Посилання формату [назва](https://...) — прибираємо випадкову крапку/коми в кінці URL
     let out = escapedLine.replace(
       /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+      (_m, label, url) => {
+        const cleanUrl = url.replace(/[.,;:!?]+$/, "");
+        return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+      }
     );
-    // Окремі URL-адреси без дужок
+    // Окремі URL-адреси без дужок — залишаємо розділовий знак у кінці за межами <a>
     out = out.replace(
       /(^|[\s(])(https?:\/\/[^\s)<]+)/g,
-      '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>'
+      (_m, prefix, rawUrl) => {
+        const match = rawUrl.match(/^(.*?)([.,;:!?]+)?$/);
+        const cleanUrl = (match && match[1]) || rawUrl;
+        const trailing = (match && match[2]) || "";
+        return `${prefix}<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer">${cleanUrl}</a>${trailing}`;
+      }
     );
     // Жирний текст **...**
     out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
@@ -186,18 +194,97 @@
 
   const QUICK_PROMPTS = [
     {
-      label: "Engagement models",
+      label: "What engagement models do you offer?",
       prompt: "What engagement models does DATAFOREST offer?",
     },
     {
-      label: "AI agents & RAG",
-      prompt: "Do you build custom AI agents and RAG systems?",
+      label: "We have data problems",
+      prompt:
+        "We have scattered, unreliable data and need help with Data Engineering. How can DATAFOREST help?",
     },
     {
-      label: "Data engineering cases",
-      prompt: "What data engineering case studies do you have?",
+      label: "We want AI, but it's not working",
+      prompt:
+        "We want to implement AI and AI agents, but we're struggling to get it working in production. What do you recommend?",
+    },
+    {
+      label: "We need cloud & software solutions",
+      prompt:
+        "We need custom software and cloud engineering solutions. What does DATAFOREST build?",
     },
   ];
+
+  const RADAR_EXPLORE_TOPICS = [
+    {
+      label: "Data",
+      prompt:
+        "We have scattered, unreliable data and need help with Data Engineering. How can DATAFOREST help?",
+    },
+    {
+      label: "AI",
+      prompt:
+        "We want to implement AI and AI agents, but we're struggling to get it working in production. What do you recommend?",
+    },
+    {
+      label: "Cloud",
+      prompt:
+        "We need custom software and cloud engineering solutions. What does DATAFOREST build?",
+    },
+    {
+      label: "Engagement models",
+      prompt: "What engagement models does DATAFOREST offer?",
+    },
+  ];
+
+  function renderRadarExploreBlock(ui) {
+    const block = document.createElement("div");
+    block.className = "df-meta-block";
+
+    const label = document.createElement("span");
+    label.className = "df-meta-label";
+    label.textContent = "Explore next:";
+    block.appendChild(label);
+
+    const list = document.createElement("div");
+    list.className = "df-chip-list";
+
+    RADAR_EXPLORE_TOPICS.forEach((item) => {
+      const chip = document.createElement("span");
+      chip.className = "df-chip";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "df-chip-btn";
+      btn.textContent = item.label;
+      btn.addEventListener("click", () => {
+        sendMessage(ui, item.prompt);
+      });
+      chip.appendChild(btn);
+      list.appendChild(chip);
+    });
+
+    block.appendChild(list);
+    return block;
+  }
+
+  function renderQuickPromptsRow(ui, removeOnClick) {
+    const quickRow = document.createElement("div");
+    quickRow.className = "df-quick-replies";
+    QUICK_PROMPTS.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "df-quick-btn";
+      btn.textContent = item.label;
+      btn.addEventListener("click", () => {
+        if (removeOnClick) {
+          quickRow.remove();
+        }
+        sendMessage(ui, item.prompt);
+      });
+      quickRow.appendChild(btn);
+    });
+    return quickRow;
+  }
 
   function appendGreetingIfEmpty(ui) {
     if (ui.messages.children.length > 0) return;
@@ -209,20 +296,7 @@
         "integration challenges.",
     });
 
-    const quickRow = document.createElement("div");
-    quickRow.className = "df-quick-replies";
-    QUICK_PROMPTS.forEach((item) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "df-quick-btn";
-      btn.textContent = item.label;
-      btn.addEventListener("click", () => {
-        quickRow.remove();
-        sendMessage(ui, item.prompt);
-      });
-      quickRow.appendChild(btn);
-    });
-    ui.messages.appendChild(quickRow);
+    ui.messages.appendChild(renderQuickPromptsRow(ui, true));
   }
 
   function appendMessage(ui, opts) {
@@ -230,7 +304,10 @@
     wrapper.className = `df-msg df-msg--${opts.role === "user" ? "user" : "assistant"}`;
 
     const bubble = document.createElement("div");
-    bubble.className = "df-bubble" + (opts.isError ? " df-bubble--error" : "");
+    bubble.className =
+      "df-bubble" +
+      (opts.isError ? " df-bubble--error" : "") +
+      (opts.isRadar ? " df-bubble--radar" : "");
     if (opts.role === "user") {
       bubble.textContent = opts.text;
     } else {
@@ -238,21 +315,29 @@
     }
     wrapper.appendChild(bubble);
 
-    // Якщо бекенд повернув підкріплюючі рекомендації (кейси, статті).
-    if (Array.isArray(opts.recommendations) && opts.recommendations.length > 0) {
-      wrapper.appendChild(renderReferenceBlock("Recommended", opts.recommendations));
-    }
-
-    // Якщо бекенд запропонував Lead Magnet: спершу питаємо явну згоду, і лише потім показуємо поле email (Stage 8).
+    // 1. Якщо бекенд запропонував Lead Magnet — ставимо його одразу після повідомлення.
     if (opts.leadMagnetOffer && opts.leadMagnetOffer.title) {
       wrapper.appendChild(renderLeadMagnetCard(ui, opts.leadMagnetOffer));
+    }
+
+    // 2. Підкріплюючі рекомендації (Explore next) — нижче за магніт.
+    if (Array.isArray(opts.recommendations) && opts.recommendations.length > 0) {
+      wrapper.appendChild(renderReferenceBlock(ui, "Explore next", opts.recommendations));
+    }
+
+    // 3. Якщо спрацював Бот-радар (офтоп) — нижче показуємо Explore next: Data, AI, Cloud, Engagement models.
+    if (opts.isRadar) {
+      wrapper.appendChild(renderRadarExploreBlock(ui));
     }
 
     ui.messages.appendChild(wrapper);
     if (!opts.skipScroll) {
       if (opts.role === "assistant") {
-        // Показуємо початок відповіді асистента, а не прокручуємо в самий кінець.
-        ui.messages.scrollTop = Math.max(0, wrapper.offsetTop - 12);
+        // Повертаємо прокрутку на запитання користувача, на яке бот щойно відповів, з невеликим відступом зверху.
+        const userMsgs = ui.messages.querySelectorAll(".df-msg--user");
+        const lastUserMsg = userMsgs.length > 0 ? userMsgs[userMsgs.length - 1] : null;
+        const anchorEl = lastUserMsg || wrapper;
+        ui.messages.scrollTop = Math.max(0, anchorEl.offsetTop - 12);
       } else {
         ui.messages.scrollTop = ui.messages.scrollHeight;
       }
@@ -263,37 +348,34 @@
     const card = document.createElement("div");
     card.className = "df-magnet-card";
 
+    const header = document.createElement("div");
+    header.className = "df-magnet-header";
+
+    const textCol = document.createElement("div");
+    textCol.className = "df-magnet-text";
+
     const title = document.createElement("div");
     title.className = "df-magnet-title";
-    title.textContent = "Suggested resource: " + offer.title;
-    card.appendChild(title);
+    title.textContent = "Try " + offer.title + "!";
+    textCol.appendChild(title);
 
     if (offer.description) {
       const desc = document.createElement("div");
       desc.textContent = offer.description;
-      card.appendChild(desc);
+      textCol.appendChild(desc);
     }
 
-    const actions = document.createElement("div");
-    actions.className = "df-magnet-actions";
+    const logoImg = document.createElement("img");
+    logoImg.src = "/static/dataforest-logo.png";
+    logoImg.alt = "DATAFOREST";
+    logoImg.className = "df-magnet-logo-img";
 
-    const acceptBtn = document.createElement("button");
-    acceptBtn.type = "button";
-    acceptBtn.className = "df-magnet-btn df-magnet-btn--primary";
-    acceptBtn.textContent = "Yes, email it to me";
-
-    const declineBtn = document.createElement("button");
-    declineBtn.type = "button";
-    declineBtn.className = "df-magnet-btn";
-    declineBtn.textContent = "No thanks";
-
-    actions.appendChild(acceptBtn);
-    actions.appendChild(declineBtn);
-    card.appendChild(actions);
+    header.appendChild(textCol);
+    header.appendChild(logoImg);
+    card.appendChild(header);
 
     const emailForm = document.createElement("form");
     emailForm.className = "df-magnet-form";
-    emailForm.hidden = true;
 
     const emailInput = document.createElement("input");
     emailInput.type = "email";
@@ -304,26 +386,30 @@
     const submitBtn = document.createElement("button");
     submitBtn.type = "submit";
     submitBtn.className = "df-magnet-btn df-magnet-btn--primary";
-    submitBtn.textContent = "Send guide";
+    submitBtn.textContent = "Send";
+    submitBtn.disabled = true;
+
+    const declineBtn = document.createElement("button");
+    declineBtn.type = "button";
+    declineBtn.className = "df-magnet-btn";
+    declineBtn.textContent = "No, thanks";
 
     const statusEl = document.createElement("div");
     statusEl.className = "df-magnet-status";
     statusEl.hidden = true;
 
+    emailInput.addEventListener("input", () => {
+      submitBtn.disabled = emailInput.value.trim().length === 0;
+    });
+
     emailForm.appendChild(emailInput);
     emailForm.appendChild(submitBtn);
+    emailForm.appendChild(declineBtn);
     card.appendChild(emailForm);
     card.appendChild(statusEl);
 
-    acceptBtn.addEventListener("click", () => {
-      actions.hidden = true;
-      emailForm.hidden = false;
-      emailInput.focus();
-      ui.messages.scrollTop = ui.messages.scrollHeight;
-    });
-
     declineBtn.addEventListener("click", () => {
-      actions.hidden = true;
+      emailForm.hidden = true;
       statusEl.hidden = false;
       statusEl.textContent = "No problem—feel free to keep asking questions!";
     });
@@ -331,10 +417,11 @@
     emailForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const sessionId = getSessionId();
-      if (!sessionId) return;
+      if (!sessionId || !emailInput.value.trim()) return;
 
       emailInput.disabled = true;
       submitBtn.disabled = true;
+      declineBtn.disabled = true;
       statusEl.hidden = true;
       statusEl.className = "df-magnet-status";
 
@@ -367,14 +454,15 @@
         statusEl.textContent = "Unable to send right now. Please try again in a moment.";
       } finally {
         emailInput.disabled = false;
-        submitBtn.disabled = false;
+        submitBtn.disabled = emailInput.value.trim().length === 0;
+        declineBtn.disabled = false;
       }
     });
 
     return card;
   }
 
-  function renderReferenceBlock(labelText, items) {
+  function renderReferenceBlock(ui, labelText, items) {
     const block = document.createElement("div");
     block.className = "df-meta-block";
 
@@ -387,15 +475,30 @@
     list.className = "df-chip-list";
 
     items.forEach((item) => {
-      const el = item.url ? document.createElement("a") : document.createElement("span");
-      el.className = "df-chip";
-      el.textContent = item.title;
+      const chip = document.createElement("span");
+      chip.className = "df-chip";
+
+      const askBtn = document.createElement("button");
+      askBtn.type = "button";
+      askBtn.className = "df-chip-btn";
+      askBtn.textContent = item.title;
+      askBtn.title = "Ask about " + item.title;
+      askBtn.addEventListener("click", () => {
+        sendMessage(ui, "Tell me more about " + item.title);
+      });
+      chip.appendChild(askBtn);
+
       if (item.url) {
-        el.href = item.url;
-        el.target = "_blank";
-        el.rel = "noopener noreferrer";
+        const ext = document.createElement("a");
+        ext.className = "df-chip-ext";
+        ext.href = item.url;
+        ext.target = "_blank";
+        ext.rel = "noopener noreferrer";
+        ext.textContent = "↗";
+        ext.title = "Open page";
+        chip.appendChild(ext);
       }
-      list.appendChild(el);
+      list.appendChild(chip);
     });
 
     block.appendChild(list);
@@ -489,6 +592,7 @@
         recommendations: data.recommendations,
         leadMagnetOffer: data.lead_magnet_offer,
         isError: data.status === "TECHNICAL_ERROR",
+        isRadar: data.status === "OFF_TOPIC",
       });
     } catch (_err) {
       appendMessage(ui, {

@@ -26,10 +26,11 @@ logger = logging.getLogger(__name__)
 
 
 class RetrievalStatus(str, Enum):
-    """Чотири можливі підсумки пошуку в базі знань (щоб бот знав, як реагувати далі)."""
+    """Можливі підсумки пошуку в базі знань (щоб бот знав, як реагувати далі)."""
 
     SUFFICIENT = "SUFFICIENT"          # Знайдено надійні тексти вище порогу довіри
-    LOW_RELEVANCE = "LOW_RELEVANCE"    # Тексти знайшлись, але надто далекі від питання
+    LOW_RELEVANCE = "LOW_RELEVANCE"    # Тема близька до IT/бізнесу, але за межами нашої БД (Calendly)
+    OFF_TOPIC = "OFF_TOPIC"            # Повне відхилення від теми (спрацьовує бот-радар)
     NO_CONTEXT = "NO_CONTEXT"          # У базі взагалі нічого не знайшлося
     TECHNICAL_ERROR = "TECHNICAL_ERROR"  # Стався технічний збій (напр., база не відповідає)
 
@@ -64,6 +65,7 @@ def retrieve_context(
     vector_store: QdrantVectorStore,
     top_k: int | None = None,
     similarity_threshold: float | None = None,
+    off_topic_threshold: float | None = None,
     content_type: str | None = None,
     service_category: str | None = None,
     settings: Settings | None = None,
@@ -83,6 +85,11 @@ def retrieve_context(
         if similarity_threshold is not None
         else cfg.similarity_threshold
     )
+    resolved_off_topic = (
+        off_topic_threshold
+        if off_topic_threshold is not None
+        else cfg.off_topic_threshold
+    )
 
     # Перевіряємо, що налаштування адекватні, ще до звернення до бази.
     if resolved_top_k <= 0:
@@ -90,6 +97,10 @@ def retrieve_context(
     if not 0.0 <= resolved_threshold <= 1.0:
         raise ValueError(
             f"similarity_threshold must be in [0.0, 1.0], got {resolved_threshold}"
+        )
+    if not 0.0 <= resolved_off_topic <= resolved_threshold:
+        raise ValueError(
+            f"off_topic_threshold must be in [0.0, {resolved_threshold}], got {resolved_off_topic}"
         )
 
     # Якщо користувач надіслав порожній рядок або самі пробіли — одразу повертаємо NO_CONTEXT,
@@ -142,11 +153,16 @@ def retrieve_context(
     accepted = [hit for hit in raw_hits if hit.score >= resolved_threshold]
     rejected = [hit for hit in raw_hits if hit.score < resolved_threshold]
 
-    # Сценарій 2: кандидати є, але жоден не дотягнув до порогу.
-    # Повертаємо hits=[], щоб AI гарантовано НЕ використовував ненадійний текст для відповіді.
+    # Сценарій 2: кандидати є, але жоден не дотягнув до порогу довіри.
+    # Розділяємо на OFF_TOPIC (< off_topic_threshold) та LOW_RELEVANCE (>= off_topic_threshold).
     if not accepted:
+        status = (
+            RetrievalStatus.OFF_TOPIC
+            if best_score < resolved_off_topic
+            else RetrievalStatus.LOW_RELEVANCE
+        )
         return RetrievalOutcome(
-            status=RetrievalStatus.LOW_RELEVANCE,
+            status=status,
             query=cleaned_query,
             top_k=resolved_top_k,
             similarity_threshold=resolved_threshold,

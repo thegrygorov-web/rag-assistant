@@ -71,9 +71,8 @@ class LeadMagnetInfo:
 DEFAULT_LEAD_MAGNET = LeadMagnetInfo(
     title="DATAFOREST Need-to-Solution Phrasebook",
     description=(
-        "A 1-page cheat sheet translating 20 common business, data, and AI "
-        "challenges from plain English into the exact DATAFOREST services and "
-        "solutions that solve them."
+        "A 1-page cheat sheet translating 20 common data challenges from English "
+        "into the DATAFOREST services."
     ),
     file_path=Path("resources/lead_magnets/pain_to_solution_guide.md"),
 )
@@ -219,6 +218,37 @@ class FallbackCatalog:
             key=lambda e: (CONTENT_TYPE_PRIORITY.get(e.content_type, 99), e.title.lower())
         )
         return chosen
+
+    def recommend_by_relevance(
+        self,
+        query: str,
+        *,
+        max_items: int = 4,
+        exclude_source_ids: set[str] | None = None,
+    ) -> list[CatalogEntry]:
+        """Підбирає до `max_items` матеріалів ВИКЛЮЧНО за релевантністю (без поділу на типи контенту)."""
+        query_tokens = _tokenize(query)
+        if not query_tokens or not self.entries:
+            return []
+
+        excluded = exclude_source_ids or set()
+        scored: list[tuple[int, str, CatalogEntry]] = []
+
+        for entry in self.entries:
+            if entry.source_id in excluded:
+                continue
+            entry_tokens = self._entry_tokens.get(entry.source_id, set())
+            overlap = len(query_tokens & entry_tokens)
+            if overlap == 0:
+                continue
+
+            title_tokens = _tokenize(entry.title)
+            title_overlap = len(query_tokens & title_tokens)
+            relevance_score = overlap + (title_overlap * 2)
+            scored.append((relevance_score, entry.title.lower(), entry))
+
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        return [entry for _, _, entry in scored[:max_items]]
 
     def recommend_layered(
         self,

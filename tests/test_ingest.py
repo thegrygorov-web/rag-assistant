@@ -200,8 +200,8 @@ def test_run_ingestion_is_deterministic_on_real_kb(tmp_path: Path) -> None:
     manifest2 = run_ingestion(raw_dir=DEFAULT_RAW_DIR, out_dir=out2)
 
     assert manifest1["summary"] == manifest2["summary"]
-    assert manifest1["summary"]["total_documents"] == 37
-    assert manifest1["summary"]["total_chunks"] > 37
+    assert manifest1["summary"]["total_documents"] == 40
+    assert manifest1["summary"]["total_chunks"] > 40
     assert manifest1["summary"]["chunks_over_max_chars"] == 0
 
     lines1 = (out1 / "chunks.jsonl").read_text(encoding="utf-8")

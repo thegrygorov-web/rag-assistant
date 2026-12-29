@@ -2,14 +2,14 @@
 
 ## Corpus Summary
 
-- **Documents:** 37
-- **Total chunks:** 574
-- **Chunk chars (min / median / p95 / max):** 189 / 934 / 1500 / 1600
-- **Est. retrieval tokens (min / median / p95 / max):** 100 / 277 / 428 / 452
+- **Documents:** 40
+- **Total chunks:** 563
+- **Chunk chars (min / median / p95 / max):** 189 / 966 / 1531 / 1600
+- **Est. retrieval tokens (min / median / p95 / max):** 100 / 284 / 428 / 452
 - **Chunks over max_chars:** 0
 - **Chunks over 500 est. tokens:** 0
 - **Chunks below min_chars:** 2
-- **Documents with URL:** 37 / 37
+- **Documents with URL:** 40 / 40
 
 ## Sample Chunks by Content Type
 

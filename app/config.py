@@ -23,12 +23,15 @@ class Settings(BaseSettings):
     qdrant_collection: str = "dataforest_kb"
     retrieval_top_k: int = 5
     similarity_threshold: float = 0.74
+    # Нижній поріг (Stage 8.5): усе, що нижче нього — повний офтоп (бот-радар); між off_topic і similarity — LOW_RELEVANCE (Calendly).
+    off_topic_threshold: float = 0.55
 
-    # Sessions & State Machine (Stage 6)
+    # Sessions & State Machine (Stage 6 & 8.5)
     sqlite_db_path: str = "./data/rag_assistant.db"
     session_inactivity_timeout_minutes: int = 10
     session_recovery_window_minutes: int = 30
     max_qualification_turns: int = 3
+    soft_funnel_turn: int = 3
 
     # Web Widget & CORS (Stage 7)
     cors_origins: str = "*"

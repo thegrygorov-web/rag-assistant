@@ -67,6 +67,7 @@
   object-fit: cover;
   border: 2px solid rgba(255, 255, 255, 0.85);
   background: #0e0a2e;
+  transform: scaleX(-1);
 }
 
 .df-launcher-label {
@@ -82,10 +83,10 @@
 
 /* Основне вікно чату (світла контрастна картка з темно-індиговою шапкою) */
 .df-panel {
-  width: 400px;
+  width: 420px;
   max-width: calc(100vw - 24px);
-  height: 575px;
-  max-height: calc(100vh - 40px);
+  height: 600px;
+  max-height: calc(100vh - 48px);
   background: var(--df-bg);
   border: 1px solid rgba(168, 85, 247, 0.28);
   border-radius: 18px;
@@ -133,6 +134,7 @@
   border-radius: 50%;
   object-fit: cover;
   border: 1.5px solid rgba(168, 85, 247, 0.7);
+  transform: scaleX(-1);
 }
 
 .df-header-title {
@@ -253,10 +255,12 @@
   border: 1px solid #c7d2fe;
   color: #4338ca;
   border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 12.5px;
+  padding: 7px 12px;
+  font-size: 13px;
+  line-height: 1.35;
   font-family: inherit;
   cursor: pointer;
+  text-align: left;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
@@ -284,6 +288,12 @@
   color: #991b1b !important;
 }
 
+.df-bubble--radar {
+  background: #f0fdf4 !important;
+  border-color: #86efac !important;
+  color: #14532d !important;
+}
+
 /* Блок перевірених джерел та рекомендацій під відповіддю */
 .df-meta-block {
   font-size: 12px;
@@ -305,14 +315,41 @@
 }
 
 .df-chip {
-  display: inline-block;
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
   color: #4338ca;
   background: #eef2ff;
   border: 1px solid #c7d2fe;
   border-radius: 999px;
-  padding: 3px 10px;
+  padding: 4px 10px;
   text-decoration: none;
+}
+
+.df-chip-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.df-chip-btn:hover {
+  text-decoration: underline;
+}
+
+.df-chip-ext {
+  color: #6366f1;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.df-chip-ext:hover {
+  color: #312e81;
 }
 
 .df-chip:hover {
@@ -323,14 +360,37 @@
 .df-magnet-card {
   background: #eff6ff;
   border: 1px solid #bfdbfe;
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: 12px;
+  padding: 12px;
   font-size: 12.5px;
   color: #1e3a8a;
 }
 
+.df-magnet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.df-magnet-text {
+  flex: 1;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.df-magnet-logo-img {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(14, 10, 46, 0.22);
+}
+
 .df-magnet-title {
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 13px;
   margin-bottom: 4px;
 }
 
@@ -443,4 +503,28 @@
 .df-send-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Мобільний адаптив: симетричні відступи та кегль 16px для input (щоб iOS Safari не зумив сторінку) */
+@media (max-width: 480px) {
+  .df-widget-root {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .df-panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-width: none;
+    height: calc(100vh - 24px);
+    max-height: none;
+  }
+
+  .df-input,
+  .df-magnet-input {
+    font-size: 16px;
+  }
 }

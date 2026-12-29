@@ -130,6 +130,84 @@ def _catalog_to_citations(entries: list[CatalogEntry]) -> list[SourceCitation]:
     ]
 
 
+def _recommend_pure_relevance(
+    query: str,
+    retrieval: RetrievalOutcome,
+    catalog: FallbackCatalog,
+    *,
+    exclude_source_ids: set[str] | None = None,
+    max_items: int = 3,
+) -> list[SourceCitation]:
+    """Формує до `max_items` рекомендацій виключно за релевантністю (без поділу на категорії).
+
+    Спочатку беремо унікальні документи з векторного пошуку (за спаданням score),
+    а якщо їх менше ніж `max_items` — доповнюємо з каталогу за релевантністю запиту.
+    """
+    excluded = set(exclude_source_ids or set())
+    by_source: dict[str, SourceCitation] = {}
+
+    for hit in retrieval.hits + retrieval.below_threshold_hits:
+        if hit.source_id in excluded:
+            continue
+        existing = by_source.get(hit.source_id)
+        if existing is None or (existing.score or 0.0) < hit.score:
+            by_source[hit.source_id] = SourceCitation(
+                title=hit.document_title,
+                url=hit.url,
+                content_type=hit.content_type,
+                score=round(hit.score, 4),
+                source_id=hit.source_id,
+            )
+
+    ranked = sorted(by_source.values(), key=lambda c: -(c.score or 0.0))[:max_items]
+    if len(ranked) < max_items:
+        used_ids = excluded | {c.source_id for c in ranked if c.source_id}
+        extra_entries = catalog.recommend_by_relevance(
+            query,
+            max_items=max_items - len(ranked),
+            exclude_source_ids=used_ids,
+        )
+        ranked.extend(_catalog_to_citations(extra_entries))
+
+    return ranked[:max_items]
+
+
+def _build_off_topic_reply() -> str:
+    """Відповідь «бот-радара» для запитів, що зовсім не стосуються тематики DATAFOREST."""
+    return (
+        "Our bot radar 📡 detected an off-topic signal! "
+        "Let's get back to Data Engineering, AI Services, and Software & Cloud — "
+        "what challenge can we help you solve?"
+    )
+
+
+def _build_low_relevance_reply(
+    query: str,
+    retrieval: RetrievalOutcome,
+    catalog: FallbackCatalog,
+    *,
+    offer_lead_magnet: bool = True,
+) -> tuple[str, list[SourceCitation], bool]:
+    """Формує відповідь для суміжних, але недостатньо покритих базою питань (Calendly CTA + чиста релевантність)."""
+    recommendations = _recommend_pure_relevance(query, retrieval, catalog, max_items=3)
+    lead_magnet = catalog.lead_magnet
+
+    lines: list[str] = [
+        "Your interest goes beyond what fits in this small corner chat window. "
+        "Let's discuss it live — you can book a 30-minute call here: "
+        "[Book a call on Calendly](https://calendly.com/dataforestai/letstalk)."
+    ]
+
+    should_offer_magnet = offer_lead_magnet and bool(recommendations)
+    if should_offer_magnet:
+        lines.append("")
+        lines.append(
+            "If you'd like a quick overview of how common business and data challenges map to "
+            f"our capabilities, I can also share our **{lead_magnet.title}**!"
+        )
+    return "\n".join(lines), recommendations, should_offer_magnet
+
+
 def _build_fallback_reply(
     query: str,
     catalog: FallbackCatalog,
@@ -169,9 +247,8 @@ def _build_fallback_reply(
     if should_offer_magnet:
         lines.append("")
         lines.append(
-            f"If you'd like a quick overview of how common business and data challenges map to "
-            f"our capabilities, I can also share our **{lead_magnet.title}**—{lead_magnet.description[0].lower()}{lead_magnet.description[1:]} "
-            "Let me know if you'd like me to send it to your email."
+            "If you'd like a quick overview of how common business and data challenges map to "
+            f"our capabilities, I can also share our **{lead_magnet.title}**!"
         )
     return "\n".join(lines), recommendations, should_offer_magnet
 
@@ -214,8 +291,34 @@ def generate_rag_reply(
             error_message=retrieval.error_message,
         )
 
-    # Крок 3: Якщо надійних фрагментів немає (NO_CONTEXT або LOW_RELEVANCE),
-    # НЕ передаємо ненадійні шматки в Gemini — працюємо через перевірений fallback-каталог.
+    # Крок 3: Якщо запит зовсім не по темі (OFF_TOPIC) — спрацьовує бот-радар (без LLM, без рекомендацій, без магніту).
+    if retrieval.status == RetrievalStatus.OFF_TOPIC:
+        return GenerationOutcome(
+            answer=_build_off_topic_reply(),
+            status=RetrievalStatus.OFF_TOPIC,
+            grounded=False,
+            model=cfg.gemini_model,
+        )
+
+    # Крок 4: Якщо тема суміжна, але не дотягла до порогу (LOW_RELEVANCE) — пропонуємо Calendly та релевантні матеріали.
+    if retrieval.status == RetrievalStatus.LOW_RELEVANCE:
+        fallback_answer, recommendations, offered_magnet = _build_low_relevance_reply(
+            query, retrieval, resolved_catalog, offer_lead_magnet=offer_lead_magnet
+        )
+        return GenerationOutcome(
+            answer=fallback_answer,
+            status=RetrievalStatus.LOW_RELEVANCE,
+            grounded=False,
+            model=cfg.gemini_model,
+            recommendations=recommendations,
+            lead_magnet_offered=offered_magnet,
+            lead_magnet_title=resolved_catalog.lead_magnet.title if offered_magnet else None,
+            lead_magnet_description=(
+                resolved_catalog.lead_magnet.description if offered_magnet else None
+            ),
+        )
+
+    # Крок 5: Якщо база повернула порожній результат (NO_CONTEXT) — працюємо через перевірений fallback-каталог.
     if not retrieval.is_grounded:
         fallback_answer, recommendations, offered_magnet = _build_fallback_reply(
             query, resolved_catalog, offer_lead_magnet=offer_lead_magnet
@@ -261,12 +364,15 @@ def generate_rag_reply(
         )
 
     sources = _deduplicate_sources(retrieval.hits)
-    source_ids = {src.source_id for src in sources}
-    supporting_entries = resolved_catalog.recommend(
+    # Рекомендації будуємо виключно за релевантністю (до 4 документів без жорсткого поділу на категорії).
+    # Щоб не повторювати головне джерело відповіді, виключаємо лише перший (найсильніший) source_id.
+    primary_source_ids = {sources[0].source_id} if sources and sources[0].source_id else set()
+    recommendations = _recommend_pure_relevance(
         query,
+        retrieval,
+        resolved_catalog,
+        exclude_source_ids=primary_source_ids,
         max_items=3,
-        exclude_source_ids=source_ids,
-        allowed_content_types=SUPPORTING_CONTENT_TYPES,
     )
 
     return GenerationOutcome(
@@ -275,5 +381,5 @@ def generate_rag_reply(
         grounded=True,
         model=cfg.gemini_model,
         sources=sources,
-        recommendations=_catalog_to_citations(supporting_entries),
+        recommendations=recommendations,
     )

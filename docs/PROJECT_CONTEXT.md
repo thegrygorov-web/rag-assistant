@@ -1,6 +1,6 @@
 # Dataforest.ai RAG Assistant (PoC) — Project Context & Handoff
 
-**Last updated:** 2026-12-27  
+**Last updated:** 2026-12-30  
 **Project root:** `D:\rag-assistant`  
 **GitHub account:** `https://github.com/thegrygorov-web`
 
@@ -106,7 +106,7 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 
 ---
 
-## 6. Current State & Files Created (Stages 1–8 Complete)
+## 6. Current State & Files Created (Stages 1–8.5 Complete)
 
 **Completed Stages:**
 - **Stage 1 — FastAPI Skeleton:** `app/config.py`, `app/main.py`, `app/api/routes.py` (`GET /health`), `tests/test_health.py`.
@@ -117,9 +117,10 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 - **Stage 6 — Sessions & State Machine:** `app/sessions/state_machine.py` (14-state machine + transition validation), `app/sessions/repository.py` (SQLite persistence `./data/rag_assistant.db` with verbatim message storage separate from analytics), `app/sessions/service.py` (10-min inactivity timeout, 30-min recovery window, topic-change detection, max 3 qualification turns), `GET /sessions/{session_id}` & `POST /sessions/{session_id}/close`, `tests/test_sessions.py`.
 - **Stage 7 — Web Widget:** `app/static/index.html`, `app/static/widget.css`, `app/static/widget.js` (thin floating chat UI storing only `visitor_id` & `session_id` in `localStorage`), static serving at `/` and `/static/*` + CORS in `app/main.py` & `app/config.py`, `tests/test_widget.py`.
 - **Stage 8 — Lead Magnet & Email Delivery:** `app/leads/repository.py` (separate `contacts` table in SQLite), `app/leads/email_sender.py` (email validation + `mock` / `smtp` / `resend` providers), `app/leads/service.py` (explicit consent, `CAPTURING_EMAIL` validation loop, `LEAD_CAPTURED` vs `RESOURCE_DELIVERY_SUCCEEDED`/`FAILED`), `POST /leads/deliver` in `app/api/routes.py`, conversational consent/email flow in `app/sessions/service.py`, interactive consent & email UI in `app/static/widget.js` & `app/static/widget.css`, `tests/test_leads.py`.
+- **Stage 8.5 — KB Refresh, UX & Relevance Optimization:** Archived 4 closed-industry docs (Finance/E-commerce) to `knowledge/archived_closed_industries/` and added 7 new docs (`40 documents -> 563 chunks` in Qdrant); added two-tier fallback (`OFF_TOPIC` Bot-Radar 📡 `< 0.55` vs `LOW_RELEVANCE` Calendly CTA `0.55–0.74`) in `app/config.py`, `app/rag/retriever.py`, `app/rag/generator.py`; added pure-relevance top-3 recommendations (`recommend_by_relevance` in `app/rag/catalog.py`); added soft-funnel turn-3 magnet trigger in `app/sessions/service.py`; upgraded `app/static/widget.js`, `app/static/widget.css`, and `app/static/dataforest-logo.png` (4 client-language starter buttons, interactive `Explore next:` chips, radar `Explore next:` topics, clean URL punctuation, scroll-to-question, mobile responsiveness, and inline Lead Magnet form with logo); added `tests/test_stage85_ux_relevance.py`.
 
 **Verified Checks:**
-- `D:\rag-assistant\.venv\Scripts\python.exe -m pytest -v` -> `48 passed`.
+- `D:\rag-assistant\.venv\Scripts\python.exe -m pytest -v` -> `55 passed`.
 
 ---
 

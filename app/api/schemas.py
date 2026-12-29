@@ -59,7 +59,7 @@ class ChatResponse(BaseModel):
     answer: str
     status: str = Field(
         ...,
-        description="SUFFICIENT, LOW_RELEVANCE, NO_CONTEXT, or TECHNICAL_ERROR.",
+        description="SUFFICIENT, LOW_RELEVANCE, OFF_TOPIC, NO_CONTEXT, or TECHNICAL_ERROR.",
     )
     grounded: bool
     model: str
