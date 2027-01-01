@@ -55,7 +55,14 @@ class EmailPayload:
     subject: str
     body_text: str
     attachment_name: str
-    attachment_content: str
+    attachment_content: bytes | str
+    body_html: str | None = None
+
+    def attachment_bytes(self) -> bytes:
+        """Повертає вміст вкладення у вигляді `bytes` для будь-якого типу файлу."""
+        if isinstance(self.attachment_content, bytes):
+            return self.attachment_content
+        return self.attachment_content.encode("utf-8")
 
 
 @dataclass(frozen=True)
@@ -134,10 +141,21 @@ class SmtpEmailSender:
         msg["From"] = self.from_email
         msg["To"] = payload.to_email
         msg.set_content(payload.body_text)
+        if payload.body_html:
+            msg.add_alternative(payload.body_html, subtype="html")
+
+        ext = payload.attachment_name.lower().rsplit(".", 1)[-1] if "." in payload.attachment_name else ""
+        if ext == "pdf":
+            maintype, subtype = "application", "pdf"
+        elif ext == "md":
+            maintype, subtype = "text", "markdown"
+        else:
+            maintype, subtype = "application", "octet-stream"
+
         msg.add_attachment(
-            payload.attachment_content.encode("utf-8"),
-            maintype="text",
-            subtype="markdown",
+            payload.attachment_bytes(),
+            maintype=maintype,
+            subtype=subtype,
             filename=payload.attachment_name,
         )
 
@@ -179,8 +197,23 @@ class ResendEmailSender:
             )
 
         encoded_attachment = base64.b64encode(
-            payload.attachment_content.encode("utf-8")
+            payload.attachment_bytes()
         ).decode("ascii")
+
+        email_json: dict[str, object] = {
+            "from": self.from_email,
+            "to": [payload.to_email],
+            "subject": payload.subject,
+            "text": payload.body_text,
+            "attachments": [
+                {
+                    "filename": payload.attachment_name,
+                    "content": encoded_attachment,
+                }
+            ],
+        }
+        if payload.body_html:
+            email_json["html"] = payload.body_html
 
         try:
             resp = httpx.post(
@@ -189,18 +222,7 @@ class ResendEmailSender:
                     "Authorization": f"Bearer {self.api_key}",
                     "Content-Type": "application/json",
                 },
-                json={
-                    "from": self.from_email,
-                    "to": [payload.to_email],
-                    "subject": payload.subject,
-                    "text": payload.body_text,
-                    "attachments": [
-                        {
-                            "filename": payload.attachment_name,
-                            "content": encoded_attachment,
-                        }
-                    ],
-                },
+                json=email_json,
                 timeout=15.0,
             )
             if resp.status_code >= 400:

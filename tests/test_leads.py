@@ -111,8 +111,10 @@ def test_valid_email_captures_contact_and_delivers_guide(tmp_path: Path):
     assert result.state == SessionState.WAITING_FOR_INPUT
     assert len(sender.sent_emails) == 1
     assert sender.sent_emails[0].to_email == "client@company.com"
-    assert sender.sent_emails[0].attachment_name == "pain_to_solution_guide.md"
-    assert "DATAFOREST Need-to-Solution Phrasebook" in sender.sent_emails[0].attachment_content
+    assert sender.sent_emails[0].attachment_name == "pain_to_solution_guide.pdf"
+    assert sender.sent_emails[0].attachment_bytes().startswith(b"%PDF")
+    assert sender.sent_emails[0].body_html is not None
+    assert "DATAFOREST Need-to-Solution Phrasebook" in sender.sent_emails[0].body_html
 
     contacts = contact_repo.list_by_session(session.session_id)
     assert len(contacts) == 1

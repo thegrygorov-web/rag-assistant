@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_use_tls: bool = True
     resend_api_key: str = ""
-    lead_magnet_path: str = "resources/lead_magnets/pain_to_solution_guide.md"
+    lead_magnet_path: str = "resources/lead_magnets/pain_to_solution_guide.pdf"
 
     model_config = SettingsConfigDict(
         env_file=".env",

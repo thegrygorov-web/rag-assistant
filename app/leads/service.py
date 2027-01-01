@@ -135,12 +135,14 @@ class LeadService:
             self._transition(session, SessionState.OFFERING_MAGNET, now=now)
             self._transition(session, SessionState.CAPTURING_EMAIL, now=now)
 
-    def _load_lead_magnet_content(self) -> tuple[str, str]:
-        """Читає текст затвердженого Lead Magnet з диска (або повертає короткий опис)."""
+    def _load_lead_magnet_content(self) -> tuple[str, bytes | str]:
+        """Читає файл затвердженого Lead Magnet з диска (PDF як bytes або текст)."""
         path = Path(self.settings.lead_magnet_path)
         if not path.exists():
             path = DEFAULT_LEAD_MAGNET.file_path
         if path.exists():
+            if path.suffix.lower() == ".pdf":
+                return path.name, path.read_bytes()
             return path.name, path.read_text(encoding="utf-8")
         return (
             "pain_to_solution_guide.md",
@@ -227,6 +229,37 @@ class LeadService:
             self.sessions.save(session)
 
         attachment_name, attachment_content = self._load_lead_magnet_content()
+        body_html = f"""\
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
+          <tr>
+            <td style="background:#0e0a2e;padding:22px 24px;color:#ffffff;">
+              <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#93c5fd;font-weight:700;margin-bottom:4px;">DATAFOREST Client Guide</div>
+              <div style="font-size:20px;font-weight:700;line-height:1.25;">{DEFAULT_LEAD_MAGNET.title}</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px;font-size:15px;line-height:1.6;">
+              <p style="margin:0 0 14px 0;">Hi there,</p>
+              <p style="margin:0 0 14px 0;">Thanks for chatting with the <strong>DATAFOREST</strong> assistant! Attached is your PDF copy of <strong>{DEFAULT_LEAD_MAGNET.title}</strong>.</p>
+              <p style="margin:0 0 20px 0;color:#475569;font-size:14px;">{DEFAULT_LEAD_MAGNET.description}</p>
+              <p style="margin:0 0 22px 0;">
+                <a href="https://dataforest.ai/contact-us" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:11px 18px;border-radius:8px;">Discuss Your Project With DATAFOREST</a>
+              </p>
+              <p style="margin:0;color:#64748b;font-size:13px;">Best regards,<br/><strong>DATAFOREST Team</strong> · <a href="https://dataforest.ai" style="color:#2563eb;text-decoration:none;">dataforest.ai</a></p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
         payload = EmailPayload(
             to_email=normalized_email,
             subject=f"Your copy: {DEFAULT_LEAD_MAGNET.title}",
@@ -238,6 +271,7 @@ class LeadService:
                 "visit https://dataforest.ai.\n\n"
                 "Best regards,\nDATAFOREST Team"
             ),
+            body_html=body_html,
             attachment_name=attachment_name,
             attachment_content=attachment_content,
         )
