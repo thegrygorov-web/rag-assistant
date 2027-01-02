@@ -47,6 +47,13 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     lead_magnet_path: str = "resources/lead_magnets/pain_to_solution_guide.pdf"
 
+    # Analytics & Tracing (Stage 9)
+    tracing_enabled: bool = True
+    langfuse_enabled: bool = False
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_host: str = "https://cloud.langfuse.com"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

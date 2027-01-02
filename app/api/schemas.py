@@ -2,6 +2,8 @@
 
 from __future__ import annotations  # Дозволяє сучасно описувати типи даних у Python
 
+from typing import Any  # Підказка типу для довільних властивостей аналітики/трас (Stage 9)
+
 from pydantic import BaseModel, Field  # Базові класи для валідації JSON на вході й виході API
 
 
@@ -141,3 +143,76 @@ class LeadDeliverResponse(BaseModel):
     )
     message: str
     error: str | None = None
+
+
+class AnalyticsEventCreateRequest(BaseModel):
+    """Запит від віджета на фіксацію UI-події (Stage 9)."""
+
+    event_type: str = Field(..., min_length=1, max_length=64)
+    session_id: str | None = None
+    visitor_id: str | None = None
+    properties: dict[str, Any] = Field(default_factory=dict)
+
+
+class AnalyticsEventItem(BaseModel):
+    """Один запис аналітичної події для `GET /analytics/events`."""
+
+    event_id: str
+    event_type: str
+    session_id: str | None = None
+    visitor_id: str | None = None
+    trace_id: str | None = None
+    properties: dict[str, Any] = Field(default_factory=dict)
+    created_at: str
+
+
+class AnalyticsEventsResponse(BaseModel):
+    """Список аналітичних подій."""
+
+    count: int
+    events: list[AnalyticsEventItem] = Field(default_factory=list)
+
+
+class TraceItem(BaseModel):
+    """Один запис трасування виконання для `GET /analytics/traces`."""
+
+    trace_id: str
+    operation: str
+    session_id: str | None = None
+    visitor_id: str | None = None
+    retrieval_status: str | None = None
+    best_score: float | None = None
+    model: str | None = None
+    grounded: bool | None = None
+    total_latency_ms: float
+    retrieval_latency_ms: float | None = None
+    llm_latency_ms: float | None = None
+    error_type: str | None = None
+    spans: list[dict[str, Any]] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    created_at: str
+
+
+class TracesResponse(BaseModel):
+    """Список трас виконання."""
+
+    count: int
+    traces: list[TraceItem] = Field(default_factory=list)
+
+
+class TraceSummaryStats(BaseModel):
+    """Агрегована статистика затримок і статусів пошуку по трасах."""
+
+    total_traces: int
+    avg_total_latency_ms: float
+    avg_retrieval_latency_ms: float
+    avg_llm_latency_ms: float
+    retrieval_status_counts: dict[str, int] = Field(default_factory=dict)
+
+
+class AnalyticsSummaryResponse(BaseModel):
+    """Зведена аналітика подій та трас (`GET /analytics/summary`)."""
+
+    total_events: int
+    events_by_type: dict[str, int] = Field(default_factory=dict)
+    traces: TraceSummaryStats

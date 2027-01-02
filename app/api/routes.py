@@ -8,7 +8,13 @@ from typing import Any  # Підказка типу для об'єктів, як
 from fastapi import APIRouter, Depends, HTTPException  # Інструменти FastAPI для створення маршрутів, ін'єкції залежностей та HTTP-помилок
 
 # Наші власні модулі проєкту:
+from app.analytics.events import WIDGET_ALLOWED_EVENTS, AnalyticsEventType  # Типи подій аналітики (Stage 9)
+from app.analytics.service import AnalyticsService  # Сервіс подій та трасування (Stage 9)
 from app.api.schemas import (  # Pydantic-схеми вхідного та вихідного JSON для API
+    AnalyticsEventCreateRequest,
+    AnalyticsEventItem,
+    AnalyticsEventsResponse,
+    AnalyticsSummaryResponse,
     ChatRequest,
     ChatResponse,
     LeadDeliverRequest,
@@ -19,6 +25,9 @@ from app.api.schemas import (  # Pydantic-схеми вхідного та ви�
     SessionDetailsResponse,
     SessionMessageItem,
     SourceReference,
+    TraceItem,
+    TracesResponse,
+    TraceSummaryStats,
 )
 from app.config import Settings, get_settings  # Налаштування з .env
 from app.leads.service import LeadService, SessionNotFoundError  # Сервіс Lead Magnet і доставки email (Stage 8)
@@ -80,6 +89,17 @@ def _get_cached_lead_service() -> LeadService:
 def get_lead_service_dep() -> LeadService:
     """Dependency для сервісу доставки Lead Magnet (легко підмінюється в тестах)."""
     return _get_cached_lead_service()
+
+
+@lru_cache
+def _get_cached_analytics_service() -> AnalyticsService:
+    """Один раз ініціалізує сервіс аналітики та трасування (Stage 9)."""
+    return AnalyticsService.from_settings(get_settings())
+
+
+def get_analytics_service_dep() -> AnalyticsService:
+    """Dependency для сервісу аналітики та трасування (легко підмінюється в тестах)."""
+    return _get_cached_analytics_service()
 
 
 @router.get("/health")
@@ -239,4 +259,122 @@ def deliver_lead_magnet(
         delivery_status=result.delivery_status,
         message=result.message,
         error=result.error,
+    )
+
+
+@router.post("/analytics/events", response_model=AnalyticsEventItem)
+def record_widget_event(
+    payload: AnalyticsEventCreateRequest,
+    analytics_service: AnalyticsService = Depends(get_analytics_service_dep),
+) -> AnalyticsEventItem:
+    """Record a UI-level analytics event from the web widget (Stage 9)."""
+    try:
+        event_type = AnalyticsEventType(payload.event_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Unsupported event_type") from exc
+
+    if event_type not in WIDGET_ALLOWED_EVENTS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Event '{event_type.value}' is managed by the backend only.",
+        )
+
+    record = analytics_service.track_event(
+        event_type,
+        session_id=payload.session_id,
+        visitor_id=payload.visitor_id,
+        properties=payload.properties,
+    )
+    return AnalyticsEventItem(
+        event_id=record.event_id,
+        event_type=record.event_type.value,
+        session_id=record.session_id,
+        visitor_id=record.visitor_id,
+        trace_id=record.trace_id,
+        properties=record.properties,
+        created_at=record.created_at.isoformat(),
+    )
+
+
+@router.get("/analytics/events", response_model=AnalyticsEventsResponse)
+def list_analytics_events(
+    session_id: str | None = None,
+    event_type: str | None = None,
+    limit: int = 100,
+    analytics_service: AnalyticsService = Depends(get_analytics_service_dep),
+) -> AnalyticsEventsResponse:
+    """Inspect recorded analytics events (optionally filtered by session or type)."""
+    resolved_type: AnalyticsEventType | None = None
+    if event_type:
+        try:
+            resolved_type = AnalyticsEventType(event_type)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid event_type filter") from exc
+
+    records = analytics_service.events.list_events(
+        session_id=session_id,
+        event_type=resolved_type,
+        limit=limit,
+    )
+    items = [
+        AnalyticsEventItem(
+            event_id=r.event_id,
+            event_type=r.event_type.value,
+            session_id=r.session_id,
+            visitor_id=r.visitor_id,
+            trace_id=r.trace_id,
+            properties=r.properties,
+            created_at=r.created_at.isoformat(),
+        )
+        for r in records
+    ]
+    return AnalyticsEventsResponse(count=len(items), events=items)
+
+
+@router.get("/analytics/traces", response_model=TracesResponse)
+def list_execution_traces(
+    session_id: str | None = None,
+    retrieval_status: str | None = None,
+    limit: int = 50,
+    analytics_service: AnalyticsService = Depends(get_analytics_service_dep),
+) -> TracesResponse:
+    """Inspect execution traces (retrieval scores, models, timings, errors)."""
+    records = analytics_service.traces.list_traces(
+        session_id=session_id,
+        retrieval_status=retrieval_status,
+        limit=limit,
+    )
+    items = [
+        TraceItem(
+            trace_id=t.trace_id,
+            operation=t.operation,
+            session_id=t.session_id,
+            visitor_id=t.visitor_id,
+            retrieval_status=t.retrieval_status,
+            best_score=t.best_score,
+            model=t.model,
+            grounded=t.grounded,
+            total_latency_ms=t.total_latency_ms,
+            retrieval_latency_ms=t.retrieval_latency_ms,
+            llm_latency_ms=t.llm_latency_ms,
+            error_type=t.error_type,
+            spans=t.spans,
+            metadata=t.metadata,
+            created_at=t.created_at.isoformat(),
+        )
+        for t in records
+    ]
+    return TracesResponse(count=len(items), traces=items)
+
+
+@router.get("/analytics/summary", response_model=AnalyticsSummaryResponse)
+def analytics_summary(
+    analytics_service: AnalyticsService = Depends(get_analytics_service_dep),
+) -> AnalyticsSummaryResponse:
+    """Return aggregated counts of analytics events, retrieval outcomes, and latencies."""
+    summary = analytics_service.get_summary()
+    return AnalyticsSummaryResponse(
+        total_events=summary["total_events"],
+        events_by_type=summary["events_by_type"],
+        traces=TraceSummaryStats(**summary["traces"]),
     )

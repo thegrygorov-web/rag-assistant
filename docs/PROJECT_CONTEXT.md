@@ -106,7 +106,7 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 
 ---
 
-## 6. Current State & Files Created (Stages 1–8.5 Complete)
+## 6. Current State & Files Created (Stages 1–9 Complete)
 
 **Completed Stages:**
 - **Stage 1 — FastAPI Skeleton:** `app/config.py`, `app/main.py`, `app/api/routes.py` (`GET /health`), `tests/test_health.py`.
@@ -118,17 +118,17 @@ Build a **RAG Assistant** web chat widget for **Dataforest.ai** that answers pro
 - **Stage 7 — Web Widget:** `app/static/index.html`, `app/static/widget.css`, `app/static/widget.js` (thin floating chat UI storing only `visitor_id` & `session_id` in `localStorage`), static serving at `/` and `/static/*` + CORS in `app/main.py` & `app/config.py`, `tests/test_widget.py`.
 - **Stage 8 — Lead Magnet & Email Delivery:** `app/leads/repository.py` (separate `contacts` table in SQLite), `app/leads/email_sender.py` (email validation + `mock` / `smtp` / `resend` providers), `app/leads/service.py` (explicit consent, `CAPTURING_EMAIL` validation loop, `LEAD_CAPTURED` vs `RESOURCE_DELIVERY_SUCCEEDED`/`FAILED`), `POST /leads/deliver` in `app/api/routes.py`, conversational consent/email flow in `app/sessions/service.py`, interactive consent & email UI in `app/static/widget.js` & `app/static/widget.css`, `tests/test_leads.py`.
 - **Stage 8.5 — KB Refresh, UX & Relevance Optimization:** Archived 4 closed-industry docs (Finance/E-commerce) to `knowledge/archived_closed_industries/` and added 7 new docs (`40 documents -> 563 chunks` in Qdrant); added two-tier fallback (`OFF_TOPIC` Bot-Radar 📡 `< 0.55` vs `LOW_RELEVANCE` Calendly CTA `0.55–0.74`) in `app/config.py`, `app/rag/retriever.py`, `app/rag/generator.py`; added pure-relevance top-3 recommendations (`recommend_by_relevance` in `app/rag/catalog.py`); added soft-funnel turn-3 magnet trigger in `app/sessions/service.py`; upgraded `app/static/widget.js`, `app/static/widget.css`, and `app/static/dataforest-logo.png` (4 client-language starter buttons, interactive `Explore next:` chips, radar `Explore next:` topics, clean URL punctuation, scroll-to-question, mobile responsiveness, and inline Lead Magnet form with logo); added `tests/test_stage85_ux_relevance.py`.
+- **Stage 9 — Analytics & Tracing:** Added `app/analytics/` (`events.py`, `repository.py`, `tracer.py`, `service.py`) with SQLite `analytics_events` & `traces` tables, PII sanitization (contacts stay isolated from analytics), structured JSON logging, and optional `LangfuseHook`; wired all lifecycle, RAG, and lead-funnel events into `SessionService`, `LeadService`, and `app/static/widget.js`; added `POST /analytics/events`, `GET /analytics/events`, `GET /analytics/traces`, and `GET /analytics/summary`; added `tests/test_analytics.py`.
 
 **Verified Checks:**
-- `D:\rag-assistant\.venv\Scripts\python.exe -m pytest -v` -> `55 passed`.
+- `D:\rag-assistant\.venv\Scripts\python.exe -m pytest -v` -> `63 passed`.
 
 ---
 
 ## 7. Roadmap & Immediate Next Steps
 
 **Immediate Next Step:**
-- **Stage 9 — Analytics & Tracing:** Full event logging + trace inspection (local / Langfuse).
+- **Stage 10 — E2E Evaluation:** 25-question test set (5 categories × 5) + session/error/delivery scenarios.
 
 **Upcoming Stages (follow sequentially):**
-- **Stage 10 — E2E Evaluation:** 25-question test set (5 categories × 5) + session/error/delivery scenarios.
 - **Stage 11 — Demo / Deployment prep:** Packaging and safe demo setup.

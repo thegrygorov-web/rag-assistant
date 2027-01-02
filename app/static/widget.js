@@ -462,6 +462,23 @@
     return card;
   }
 
+  function trackWidgetEvent(eventType, properties) {
+    try {
+      fetch(`${API_BASE}/analytics/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event_type: eventType,
+          session_id: getSessionId(),
+          visitor_id: getOrCreateVisitorId(),
+          properties: properties || {},
+        }),
+      }).catch(() => {});
+    } catch (_err) {
+      // Аналітика не повинна впливати на роботу віджета.
+    }
+  }
+
   function renderReferenceBlock(ui, labelText, items) {
     const block = document.createElement("div");
     block.className = "df-meta-block";
@@ -496,6 +513,13 @@
         ext.rel = "noopener noreferrer";
         ext.textContent = "↗";
         ext.title = "Open page";
+        ext.addEventListener("click", () => {
+          if (item.content_type === "case_study") {
+            trackWidgetEvent("CASE_VIEWED", { title: item.title, url: item.url });
+          } else if (item.content_type === "article") {
+            trackWidgetEvent("ARTICLE_VIEWED", { title: item.title, url: item.url });
+          }
+        });
         chip.appendChild(ext);
       }
       list.appendChild(chip);
@@ -634,6 +658,7 @@
   function openWidget(ui, restoredFlag) {
     ui.launcher.hidden = true;
     ui.panel.hidden = false;
+    trackWidgetEvent("WIDGET_OPENED", { resumed_check: !restoredFlag.done });
     if (!restoredFlag.done) {
       restoredFlag.done = true;
       restoreSessionIfPresent(ui);
@@ -650,9 +675,11 @@
     ui.minimizeBtn.addEventListener("click", () => {
       ui.panel.hidden = true;
       ui.launcher.hidden = false;
+      trackWidgetEvent("WIDGET_CLOSED", { mode: "minimized" });
     });
 
     ui.endBtn.addEventListener("click", () => {
+      trackWidgetEvent("WIDGET_CLOSED", { mode: "ended" });
       closeCurrentSession(ui);
     });
 

@@ -13,6 +13,10 @@ from datetime import datetime, timedelta  # Точний підрахунок т
 from typing import Any, Callable  # Підказки типів для ін'єкції годинника (зручно в тестах)
 
 # Наші власні модулі проєкту:
+from app.analytics.events import AnalyticsEventType  # Типи аналітичних подій (Stage 9)
+from app.analytics.repository import AnalyticsRepository, TraceRepository  # Збереження подій і трас у SQLite
+from app.analytics.service import AnalyticsService  # Сервіс аналітики та трасування (Stage 9)
+from app.analytics.tracer import TraceBuilder  # Конструктор траси одного ходу діалогу
 from app.config import Settings, get_settings  # Налаштування тайм-аутів і шляху до SQLite
 from app.leads.email_sender import create_email_sender  # Відправник email (mock / smtp / resend)
 from app.leads.repository import ContactRepository  # Окреме збереження контактів (Stage 8)
@@ -202,6 +206,7 @@ class SessionService:
         message_repo: MessageRepository,
         *,
         lead_service: LeadService | None = None,
+        analytics: AnalyticsService | None = None,
         settings: Settings | None = None,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
@@ -210,6 +215,18 @@ class SessionService:
         self.settings = settings or get_settings()
         self._clock = clock
         self.lead_service = lead_service
+        if analytics is not None:
+            self.analytics: AnalyticsService | None = analytics
+        elif hasattr(session_repo, "db"):
+            db = session_repo.db
+            self.analytics = AnalyticsService(
+                AnalyticsRepository(db),
+                TraceRepository(db),
+                settings=self.settings,
+                clock=clock,
+            )
+        else:
+            self.analytics = None
 
     @classmethod
     def from_settings(
@@ -223,11 +240,18 @@ class SessionService:
         db = SQLiteDatabase(cfg.sqlite_db_path)
         session_repo = SessionRepository(db)
         message_repo = MessageRepository(db)
+        analytics = AnalyticsService(
+            AnalyticsRepository(db),
+            TraceRepository(db),
+            settings=cfg,
+            clock=clock,
+        )
         lead_service = LeadService(
             session_repo,
             ContactRepository(db),
             create_email_sender(cfg),
             message_repo=message_repo,
+            analytics=analytics,
             settings=cfg,
             clock=clock,
         )
@@ -235,6 +259,7 @@ class SessionService:
             session_repo,
             message_repo,
             lead_service=lead_service,
+            analytics=analytics,
             settings=cfg,
             clock=clock,
         )
@@ -278,6 +303,14 @@ class SessionService:
             session.abandoned_at = abandoned_at
             session.closed_reason = "USER_INACTIVE"
             self.sessions.save(session)
+            if self.analytics is not None:
+                self.analytics.track_event(
+                    AnalyticsEventType.SESSION_ENDED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    properties={"reason": "USER_INACTIVE"},
+                    created_at=abandoned_at,
+                )
         return session
 
     def resolve_session(
@@ -319,6 +352,13 @@ class SessionService:
                 existing.closed_reason = None
                 existing.last_activity_at = now
                 self.sessions.save(existing)
+                if self.analytics is not None:
+                    self.analytics.track_event(
+                        AnalyticsEventType.SESSION_RESUMED,
+                        session_id=existing.session_id,
+                        visitor_id=existing.visitor_id,
+                        created_at=now,
+                    )
                 return existing, True
 
             # Після 30 хв від моменту ABANDONED стартуємо нову сесію.
@@ -357,6 +397,14 @@ class SessionService:
         session.closed_reason = reason
         session.updated_at = now
         self.sessions.save(session)
+        if self.analytics is not None:
+            self.analytics.track_event(
+                AnalyticsEventType.SESSION_ENDED,
+                session_id=session.session_id,
+                visitor_id=session.visitor_id,
+                properties={"reason": reason},
+                created_at=now,
+            )
         return session
 
     @staticmethod
@@ -438,6 +486,14 @@ class SessionService:
                     analytical_metadata={"event": "LEAD_MAGNET_REQUESTED", "resumed": resumed},
                     now=now,
                 )
+                if self.analytics is not None:
+                    self.analytics.track_event(
+                        AnalyticsEventType.LEAD_MAGNET_REQUESTED,
+                        session_id=session.session_id,
+                        visitor_id=session.visitor_id,
+                        properties={"via": "chat_consent"},
+                        created_at=now,
+                    )
                 # Якщо користувач одразу дав згоду разом із email — доставляємо одразу.
                 if email_candidate and self.lead_service is not None:
                     result = self.lead_service.deliver_lead_magnet(
@@ -584,6 +640,14 @@ class SessionService:
         if lead_turn is not None:
             return lead_turn
 
+        trace = TraceBuilder(
+            "chat_turn",
+            session_id=session.session_id,
+            visitor_id=session.visitor_id,
+            created_at=now,
+        )
+        was_qualifying = session.state == SessionState.QUALIFYING
+
         # 2. Аналізуємо тему й сигнали окремо від дослівного тексту користувача.
         topic_changed = detect_topic_change(session.last_topic, message, session.state)
         signals = extract_analytical_signals(message)
@@ -616,6 +680,55 @@ class SessionService:
             },
             now=now,
         )
+        if self.analytics is not None:
+            self.analytics.track_event(
+                AnalyticsEventType.MESSAGE_SENT,
+                session_id=session.session_id,
+                visitor_id=session.visitor_id,
+                trace_id=trace.trace_id,
+                properties={
+                    "intent": signals["intent"],
+                    "topic_changed": topic_changed,
+                    "resumed": resumed,
+                    "message_length": len(message),
+                },
+                created_at=now,
+            )
+            if was_qualifying and not topic_changed:
+                self.analytics.track_event(
+                    AnalyticsEventType.FOLLOWUP_ANSWERED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"qualification_turns": session.qualification_turns},
+                    created_at=now,
+                )
+            if topic_changed:
+                self.analytics.track_event(
+                    AnalyticsEventType.TOPIC_CHANGED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    created_at=now,
+                )
+            if signals["needs"]:
+                self.analytics.track_event(
+                    AnalyticsEventType.NEED_DETECTED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"needs": signals["needs"]},
+                    created_at=now,
+                )
+            if signals["pain_points"]:
+                self.analytics.track_event(
+                    AnalyticsEventType.PAIN_DETECTED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"pain_points": signals["pain_points"]},
+                    created_at=now,
+                )
 
         # 3. Перехід у RETRIEVING_CONTEXT і виклик Stage 5 RAG-генератора.
         self._transition(
@@ -721,6 +834,122 @@ class SessionService:
             now=now,
         )
         self.sessions.save(session)
+
+        # 6. Записуємо аналітичні події та трасу ходу діалогу (Stage 9).
+        if self.analytics is not None:
+            trace.retrieval_status = outcome.status.value
+            trace.best_score = outcome.best_score
+            trace.model = outcome.model
+            trace.grounded = outcome.grounded
+            trace.retrieval_latency_ms = outcome.retrieval_latency_ms
+            trace.llm_latency_ms = outcome.llm_latency_ms
+            trace.error_type = outcome.error_type
+            if outcome.retrieval_latency_ms is not None:
+                trace.add_span(
+                    "retrieval",
+                    duration_ms=outcome.retrieval_latency_ms,
+                    status=outcome.status.value,
+                    best_score=outcome.best_score,
+                )
+            if outcome.llm_latency_ms is not None:
+                trace.add_span(
+                    "llm_generation",
+                    duration_ms=outcome.llm_latency_ms,
+                    model=outcome.model,
+                    grounded=outcome.grounded,
+                )
+            trace.metadata = {
+                "final_state": session.state.value,
+                "transitions": transitions,
+                "sources_count": len(outcome.sources),
+                "recommendations_count": len(outcome.recommendations),
+                "lead_magnet_offered": outcome.lead_magnet_offered,
+            }
+
+            if outcome.status == RetrievalStatus.NO_CONTEXT:
+                self.analytics.track_event(
+                    AnalyticsEventType.NO_CONTEXT,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    created_at=now,
+                )
+            elif outcome.status == RetrievalStatus.LOW_RELEVANCE:
+                self.analytics.track_event(
+                    AnalyticsEventType.LOW_RELEVANCE,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"best_score": outcome.best_score},
+                    created_at=now,
+                )
+            elif outcome.status == RetrievalStatus.OFF_TOPIC:
+                self.analytics.track_event(
+                    AnalyticsEventType.OFF_TOPIC,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"best_score": outcome.best_score},
+                    created_at=now,
+                )
+            elif outcome.status == RetrievalStatus.TECHNICAL_ERROR:
+                self.analytics.track_event(
+                    AnalyticsEventType.TECHNICAL_ERROR,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"error_type": outcome.error_type},
+                    created_at=now,
+                )
+
+            self.analytics.track_event(
+                AnalyticsEventType.BOT_RESPONSE,
+                session_id=session.session_id,
+                visitor_id=session.visitor_id,
+                trace_id=trace.trace_id,
+                properties={
+                    "status": outcome.status.value,
+                    "grounded": outcome.grounded,
+                    "model": outcome.model,
+                    "state": session.state.value,
+                    "sources_count": len(outcome.sources),
+                    "recommendations_count": len(outcome.recommendations),
+                },
+                created_at=now,
+            )
+
+            if session.state == SessionState.QUALIFYING:
+                self.analytics.track_event(
+                    AnalyticsEventType.FOLLOWUP_ASKED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"qualification_turns": session.qualification_turns},
+                    created_at=now,
+                )
+            if outcome.recommendations:
+                self.analytics.track_event(
+                    AnalyticsEventType.SERVICE_RECOMMENDED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={
+                        "count": len(outcome.recommendations),
+                        "titles": [rec.title for rec in outcome.recommendations],
+                    },
+                    created_at=now,
+                )
+            if outcome.lead_magnet_offered:
+                self.analytics.track_event(
+                    AnalyticsEventType.LEAD_MAGNET_OFFERED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"title": outcome.lead_magnet_title},
+                    created_at=now,
+                )
+
+            self.analytics.record_trace(trace.build())
 
         return ChatTurnResult(
             session=session,

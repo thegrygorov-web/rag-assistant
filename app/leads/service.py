@@ -15,6 +15,10 @@ from datetime import datetime  # Часові мітки в UTC
 from pathlib import Path  # Читання файлу Lead Magnet з диска
 from typing import Callable  # Ін'єкція годинника для тестів
 
+from app.analytics.events import AnalyticsEventType  # Типи подій воронки лідів (Stage 9)
+from app.analytics.repository import AnalyticsRepository, TraceRepository  # Збереження подій та трас
+from app.analytics.service import AnalyticsService  # Сервіс аналітики й трасування
+from app.analytics.tracer import TraceBuilder  # Вимірювання тривалості операції
 from app.config import Settings, get_settings  # Налаштування пошти та шляху до файлу
 from app.leads.email_sender import (  # Валідатор email та поштові провайдери
     EmailPayload,
@@ -61,6 +65,7 @@ class LeadService:
         email_sender: EmailSender,
         *,
         message_repo: MessageRepository | None = None,
+        analytics: AnalyticsService | None = None,
         settings: Settings | None = None,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
@@ -68,6 +73,7 @@ class LeadService:
         self.contacts = contact_repo
         self.email_sender = email_sender
         self.messages = message_repo
+        self.analytics = analytics
         self.settings = settings or get_settings()
         self._clock = clock
 
@@ -82,11 +88,18 @@ class LeadService:
         """Збирає `LeadService` із налаштувань `.env` та локальної SQLite."""
         cfg = settings or get_settings()
         db = SQLiteDatabase(cfg.sqlite_db_path)
+        analytics = AnalyticsService(
+            AnalyticsRepository(db),
+            TraceRepository(db),
+            settings=cfg,
+            clock=clock,
+        )
         return cls(
             SessionRepository(db),
             ContactRepository(db),
             email_sender or create_email_sender(cfg),
             message_repo=MessageRepository(db),
+            analytics=analytics,
             settings=cfg,
             clock=clock,
         )
@@ -163,9 +176,26 @@ class LeadService:
             raise SessionNotFoundError(f"Session '{session_id}' not found.")
 
         now = self._clock()
+        trace = TraceBuilder(
+            "lead_delivery",
+            session_id=session.session_id,
+            visitor_id=session.visitor_id,
+            created_at=now,
+        )
 
         # 1. Без явної згоди email не приймаємо й не зберігаємо.
         if not consent:
+            if self.analytics is not None:
+                self.analytics.track_event(
+                    AnalyticsEventType.EMAIL_SUBMITTED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={"consent": False, "consent_source": consent_source, "valid_format": False},
+                    created_at=now,
+                )
+                trace.metadata = {"delivery_status": "CONSENT_REQUIRED"}
+                self.analytics.record_trace(trace.build())
             return LeadDeliveryResult(
                 session_id=session.session_id,
                 state=session.state,
@@ -177,11 +207,29 @@ class LeadService:
 
         # 2. Валідуємо формат email; при помилці залишаємо сесію в CAPTURING_EMAIL.
         is_valid, normalized_email = validate_email_address(email)
+        if self.analytics is not None:
+            # Важливо: саму адресу email в аналітику не пишемо (PII зберігається лише в contacts).
+            self.analytics.track_event(
+                AnalyticsEventType.EMAIL_SUBMITTED,
+                session_id=session.session_id,
+                visitor_id=session.visitor_id,
+                trace_id=trace.trace_id,
+                properties={
+                    "consent": True,
+                    "consent_source": consent_source,
+                    "valid_format": bool(is_valid and normalized_email),
+                },
+                created_at=now,
+            )
+
         if not is_valid or normalized_email is None:
             if session.state != SessionState.COMPLETED:
                 self._move_to_capturing_email(session, now=now)
                 session.last_activity_at = now
                 self.sessions.save(session)
+            if self.analytics is not None:
+                trace.metadata = {"delivery_status": "INVALID_EMAIL"}
+                self.analytics.record_trace(trace.build())
             return LeadDeliveryResult(
                 session_id=session.session_id,
                 state=session.state,
@@ -222,6 +270,19 @@ class LeadService:
             provider=self.email_sender.provider_name,
             now=now,
         )
+        if self.analytics is not None:
+            self.analytics.track_event(
+                AnalyticsEventType.LEAD_CAPTURED,
+                session_id=session.session_id,
+                visitor_id=session.visitor_id,
+                trace_id=trace.trace_id,
+                properties={
+                    "contact_id": contact.contact_id,
+                    "provider": self.email_sender.provider_name,
+                    "lead_magnet_title": DEFAULT_LEAD_MAGNET.title,
+                },
+                created_at=now,
+            )
 
         # 5. Переходимо у DELIVERING_RESOURCE та виконуємо реальну/mock відправку.
         if session.state != SessionState.COMPLETED:
@@ -286,6 +347,18 @@ class LeadService:
                 "Let me know if you have any other questions about DATAFOREST."
             )
             event_name = "RESOURCE_DELIVERY_SUCCEEDED"
+            if self.analytics is not None:
+                self.analytics.track_event(
+                    AnalyticsEventType.RESOURCE_DELIVERY_SUCCEEDED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={
+                        "contact_id": contact.contact_id,
+                        "provider": send_result.provider,
+                    },
+                    created_at=now,
+                )
         else:
             self.contacts.mark_delivery_failed(
                 contact.contact_id, send_result.error or "Email delivery failed"
@@ -296,6 +369,28 @@ class LeadService:
                 "Please try again in a moment or check your email address."
             )
             event_name = "RESOURCE_DELIVERY_FAILED"
+            trace.error_type = "EmailDeliveryError"
+            if self.analytics is not None:
+                self.analytics.track_event(
+                    AnalyticsEventType.RESOURCE_DELIVERY_FAILED,
+                    session_id=session.session_id,
+                    visitor_id=session.visitor_id,
+                    trace_id=trace.trace_id,
+                    properties={
+                        "contact_id": contact.contact_id,
+                        "provider": send_result.provider,
+                        "error": send_result.error,
+                    },
+                    created_at=now,
+                )
+
+        if self.analytics is not None:
+            trace.metadata = {
+                "delivery_status": status_str,
+                "provider": send_result.provider,
+                "contact_id": contact.contact_id,
+            }
+            self.analytics.record_trace(trace.build())
 
         if session.state != SessionState.COMPLETED:
             self._transition(session, SessionState.WAITING_FOR_INPUT, now=now)

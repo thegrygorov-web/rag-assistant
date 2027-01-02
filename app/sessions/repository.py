@@ -136,6 +136,43 @@ class SQLiteDatabase:
 
                 CREATE INDEX IF NOT EXISTS idx_messages_session_created
                     ON messages(session_id, created_at);
+
+                CREATE TABLE IF NOT EXISTS analytics_events (
+                    event_id TEXT PRIMARY KEY,
+                    event_type TEXT NOT NULL,
+                    session_id TEXT,
+                    visitor_id TEXT,
+                    trace_id TEXT,
+                    properties_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_analytics_events_session
+                    ON analytics_events(session_id, created_at);
+
+                CREATE INDEX IF NOT EXISTS idx_analytics_events_type
+                    ON analytics_events(event_type, created_at);
+
+                CREATE TABLE IF NOT EXISTS traces (
+                    trace_id TEXT PRIMARY KEY,
+                    operation TEXT NOT NULL,
+                    session_id TEXT,
+                    visitor_id TEXT,
+                    retrieval_status TEXT,
+                    best_score REAL,
+                    model TEXT,
+                    grounded INTEGER,
+                    total_latency_ms REAL NOT NULL DEFAULT 0.0,
+                    retrieval_latency_ms REAL,
+                    llm_latency_ms REAL,
+                    error_type TEXT,
+                    spans_json TEXT NOT NULL DEFAULT '[]',
+                    metadata_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_traces_session
+                    ON traces(session_id, created_at);
                 """
             )
 

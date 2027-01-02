@@ -9,6 +9,7 @@ the verified `FallbackCatalog` and offer the approved Lead Magnet.
 from __future__ import annotations  # Дозволяє сучасно описувати типи даних у Python
 
 import logging  # Стандартний модуль для запису технічних журналів (логів) та помилок
+import time  # Вимірювання тривалості пошуку та генерації LLM у мілісекундах (Stage 9)
 from dataclasses import dataclass, field  # Зручні контейнери для структурованих результатів
 from typing import Any  # Підказка типу для об'єктів, які можуть мати різні реалізації (напр. моки в тестах)
 
@@ -57,6 +58,9 @@ class GenerationOutcome:
     lead_magnet_description: str | None = None
     error_type: str | None = None
     error_message: str | None = None
+    best_score: float | None = None
+    retrieval_latency_ms: float | None = None
+    llm_latency_ms: float | None = None
 
 
 def get_gemini_llm(settings: Settings | None = None) -> ChatGoogleGenerativeAI:
@@ -269,6 +273,7 @@ def generate_rag_reply(
     resolved_catalog = catalog or FallbackCatalog.from_chunks_file()
 
     # Крок 1: Шукаємо релевантні фрагменти через шар Stage 4, який чітко розрізняє статуси.
+    t_retrieval = time.perf_counter()
     retrieval: RetrievalOutcome = retrieve_context(
         query,
         vector_store=vector_store,
@@ -276,6 +281,7 @@ def generate_rag_reply(
         service_category=service_category,
         settings=cfg,
     )
+    retrieval_ms = round((time.perf_counter() - t_retrieval) * 1000.0, 2)
 
     # Крок 2: Якщо впала векторна база або ембеддінги — чесно повертаємо TECHNICAL_ERROR.
     if retrieval.status == RetrievalStatus.TECHNICAL_ERROR:
@@ -289,6 +295,8 @@ def generate_rag_reply(
             model=cfg.gemini_model,
             error_type=retrieval.error_type,
             error_message=retrieval.error_message,
+            best_score=retrieval.best_score,
+            retrieval_latency_ms=retrieval_ms,
         )
 
     # Крок 3: Якщо запит зовсім не по темі (OFF_TOPIC) — спрацьовує бот-радар (без LLM, без рекомендацій, без магніту).
@@ -298,6 +306,8 @@ def generate_rag_reply(
             status=RetrievalStatus.OFF_TOPIC,
             grounded=False,
             model=cfg.gemini_model,
+            best_score=retrieval.best_score,
+            retrieval_latency_ms=retrieval_ms,
         )
 
     # Крок 4: Якщо тема суміжна, але не дотягла до порогу (LOW_RELEVANCE) — пропонуємо Calendly та релевантні матеріали.
@@ -316,6 +326,8 @@ def generate_rag_reply(
             lead_magnet_description=(
                 resolved_catalog.lead_magnet.description if offered_magnet else None
             ),
+            best_score=retrieval.best_score,
+            retrieval_latency_ms=retrieval_ms,
         )
 
     # Крок 5: Якщо база повернула порожній результат (NO_CONTEXT) — працюємо через перевірений fallback-каталог.
@@ -334,6 +346,8 @@ def generate_rag_reply(
             lead_magnet_description=(
                 resolved_catalog.lead_magnet.description if offered_magnet else None
             ),
+            best_score=retrieval.best_score,
+            retrieval_latency_ms=retrieval_ms,
         )
 
     # Крок 4: Контекст надійний (SUFFICIENT) — формуємо промпт і викликаємо Gemini API.
@@ -342,6 +356,7 @@ def generate_rag_reply(
         HumanMessage(content=build_user_prompt(query, retrieval.hits)),
     ]
 
+    t_llm = time.perf_counter()
     try:
         resolved_llm = llm if llm is not None else get_gemini_llm(cfg)
         raw_response = resolved_llm.invoke(messages)
@@ -349,6 +364,7 @@ def generate_rag_reply(
         if not answer_text:
             raise ValueError("Gemini returned an empty response.")
     except Exception as exc:
+        llm_ms = round((time.perf_counter() - t_llm) * 1000.0, 2)
         # Якщо впав або не налаштований Gemini API — НЕ маскуємо це під NO_CONTEXT!
         logger.exception("Gemini generation failed: %s", exc)
         return GenerationOutcome(
@@ -361,7 +377,11 @@ def generate_rag_reply(
             model=cfg.gemini_model,
             error_type=type(exc).__name__,
             error_message=str(exc),
+            best_score=retrieval.best_score,
+            retrieval_latency_ms=retrieval_ms,
+            llm_latency_ms=llm_ms,
         )
+    llm_ms = round((time.perf_counter() - t_llm) * 1000.0, 2)
 
     sources = _deduplicate_sources(retrieval.hits)
     # Рекомендації будуємо виключно за релевантністю (до 4 документів без жорсткого поділу на категорії).
@@ -382,4 +402,7 @@ def generate_rag_reply(
         model=cfg.gemini_model,
         sources=sources,
         recommendations=recommendations,
+        best_score=retrieval.best_score,
+        retrieval_latency_ms=retrieval_ms,
+        llm_latency_ms=llm_ms,
     )
